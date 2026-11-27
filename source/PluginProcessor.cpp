@@ -9,46 +9,72 @@ namespace
 {
     constexpr const char* stateTag = "MOON_PHASE_STATE";
     constexpr int stateVersion = 1;
+}
 
-    // Mixes `wet` into `dst`: dst = dst + g * (wet - dst), with g ramped per sample.
-    void mixWithRamp (juce::AudioBuffer<float>& dst, const juce::AudioBuffer<float>& wet,
-                      juce::SmoothedValue<float>& gain, int numChannels, int startSample, int numSamples) noexcept
+//==============================================================================
+// dst = a * dst + b * wet, t = ramped gain 0..1, a = cos (pi t / 2) k, b = sin (pi t / 2) k,
+// k = 1 / sqrt (a^2 + b^2 + 2 a b rho): the mix keeps the level for any correlation rho
+// (rho = 1 -> a + b = 1, the plain linear crossfade; rho = 0 -> constant power).
+// rho is measured on the signals, smoothed over blocks; k is interpolated across a block.
+void MoonPhaseAudioProcessor::Crossfader::mix (juce::AudioBuffer<float>& dst, const juce::AudioBuffer<float>& wet,
+                                               int numChannels, int start, int num) noexcept
+{
+    if (num <= 0)
+        return;
+
+    if (! gain.isSmoothing())
     {
-        if (numSamples <= 0)
+        const float g = gain.getCurrentValue();
+        if (g <= 0.0f)
             return;
-
-        if (! gain.isSmoothing())
+        for (int c = 0; c < numChannels; ++c)
         {
-            const float g = gain.getCurrentValue();
-
-            if (g <= 0.0f)
-                return;
-
-            for (int c = 0; c < numChannels; ++c)
+            if (g >= 1.0f)
+                dst.copyFrom (c, start, wet, c, start, num);
+            else
             {
-                if (g >= 1.0f)
-                    dst.copyFrom (c, startSample, wet, c, startSample, numSamples);
-                else
-                {
-                    float* d = dst.getWritePointer (c, startSample);
-                    const float* w = wet.getReadPointer (c, startSample);
-                    for (int i = 0; i < numSamples; ++i)
-                        d[i] += g * (w[i] - d[i]);
-                }
+                float* d = dst.getWritePointer (c, start);
+                const float* w = wet.getReadPointer (c, start);
+                for (int i = 0; i < num; ++i)
+                    d[i] += g * (w[i] - d[i]);
             }
-            return;
         }
+        return;
+    }
 
-        for (int i = startSample; i < startSample + numSamples; ++i)
+    // correlation of the two signals in this block
+    double e1 = 0.0, e2 = 0.0, cr = 0.0;
+    for (int c = 0; c < numChannels; ++c)
+    {
+        const float* d = dst.getReadPointer (c, start);
+        const float* w = wet.getReadPointer (c, start);
+        for (int i = 0; i < num; ++i)
         {
-            const float g = gain.getNextValue();
-            for (int c = 0; c < numChannels; ++c)
-            {
-                float* d = dst.getWritePointer (c);
-                d[i] += g * (wet.getSample (c, i) - d[i]);
-            }
+            e1 += (double) d[i] * d[i];
+            e2 += (double) w[i] * w[i];
+            cr += (double) d[i] * w[i];
         }
     }
+    const double r = (e1 > 1.0e-12 && e2 > 1.0e-12) ? juce::jlimit (-1.0, 1.0, cr / std::sqrt (e1 * e2)) : 1.0;
+    const double rhoStart = rho;
+    const double rhoEnd = rho + 0.5 * (r - rho);
+
+    // k is exact for every sample (so t = 0 or 1 gives exactly the one signal);
+    // only rho glides across the block
+    const double pi = juce::MathConstants<double>::pi;
+    for (int i = start; i < start + num; ++i)
+    {
+        const double t = gain.getNextValue();
+        const double rh = rhoStart + (rhoEnd - rhoStart) * (double) (i - start + 1) / (double) num;
+        const double a = std::cos (0.5 * pi * t), b = std::sin (0.5 * pi * t);
+        const double k = 1.0 / std::sqrt (juce::jmax (0.25, a * a + b * b + 2.0 * a * b * rh));
+        for (int c = 0; c < numChannels; ++c)
+        {
+            float* d = dst.getWritePointer (c);
+            d[i] = (float) (k * (a * d[i] + b * wet.getSample (c, i)));
+        }
+    }
+    rho = rhoEnd;
 }
 
 //==============================================================================
@@ -84,6 +110,8 @@ MoonPhaseAudioProcessor::MoonPhaseAudioProcessor()
     scOnParam     = apvts.getRawParameterValue (param::stereoOn);
     bypassParam   = apvts.getRawParameterValue (param::bypass);
     originalParam = apvts.getRawParameterValue (param::listenOriginal);
+    deltaParam    = apvts.getRawParameterValue (param::listenDelta);
+    monoParam     = apvts.getRawParameterValue (param::monoCheck);
     taDelayParam  = apvts.getRawParameterValue (param::trackAlignDelay);
     taInvertParam = apvts.getRawParameterValue (param::trackAlignInvert);
     taRotationParam   = apvts.getRawParameterValue (param::trackAlignRotation);
@@ -154,8 +182,12 @@ void MoonPhaseAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     trackAlign.setCorrection (currentShiftSamples (sampleRate), taInvertParam->load() > 0.5f,
                               taRotationParam->load(), taRotationHzParam->load());
     const int scLat = StereoCorrectEngine::latencySamples;
+    // Constant latency (TRACK ALIGN on or off): switching a block never makes the host
+    // re-compensate, so nothing jumps in time.
     dryDelay.prepare (numMainChannels, taLatency + scLat, fadeSamples);
-    dryDelay.setDelayImmediate ((taOn ? taLatency : 0) + scLat);
+    dryDelay.setDelayImmediate (taLatency + scLat);
+    taDelay.prepare (numMainChannels, taLatency, fadeSamples);
+    taDelay.setDelayImmediate (taLatency);
     scDelay.prepare (numMainChannels, scLat, fadeSamples);
     scDelay.setDelayImmediate (scLat);
     stereoCorrect.setSettings (getEffectiveStereoSettings());
@@ -164,12 +196,18 @@ void MoonPhaseAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     wetBuffer.setSize (numMainChannels, maxBlockSize, false, true, false);
 
     const double fadeSec = config::switchFadeMs * 0.001;
-    taGain.reset (sampleRate, fadeSec);
-    scGain.reset (sampleRate, fadeSec);
-    originalGain.reset (sampleRate, fadeSec);
-    taGain.setCurrentAndTargetValue (taOn ? 1.0f : 0.0f);
-    scGain.setCurrentAndTargetValue (scOnParam->load() > 0.5f ? 1.0f : 0.0f);
-    originalGain.setCurrentAndTargetValue ((bypassParam->load() > 0.5f || originalParam->load() > 0.5f) ? 1.0f : 0.0f);
+    for (auto* f : { &taFade, &scFade, &originalFade })
+    {
+        f->gain.reset (sampleRate, fadeSec);
+        f->rho = 1.0;
+    }
+    deltaGain.reset (sampleRate, fadeSec);
+    monoGain.reset (sampleRate, fadeSec);
+    taFade.gain.setCurrentAndTargetValue (taOn ? 1.0f : 0.0f);
+    scFade.gain.setCurrentAndTargetValue (scOnParam->load() > 0.5f ? 1.0f : 0.0f);
+    originalFade.gain.setCurrentAndTargetValue ((bypassParam->load() > 0.5f || originalParam->load() > 0.5f) ? 1.0f : 0.0f);
+    deltaGain.setCurrentAndTargetValue (deltaParam->load() > 0.5f ? 1.0f : 0.0f);
+    monoGain.setCurrentAndTargetValue (monoParam->load() > 0.5f ? 1.0f : 0.0f);
 
     taActive = scActive = false;
     taWarmup = 0;
@@ -179,7 +217,7 @@ void MoonPhaseAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     prepared = true;
     preparedShared.store (true);
 
-    setLatencySamples ((taOn ? taLatency : 0) + StereoCorrectEngine::latencySamples);
+    setLatencySamples (taLatency + StereoCorrectEngine::latencySamples);
 }
 
 void MoonPhaseAudioProcessor::syncLatencyWithHost()
@@ -187,7 +225,7 @@ void MoonPhaseAudioProcessor::syncLatencyWithHost()
     if (! preparedShared.load())
         return;
 
-    const int wanted = (taOnParam->load() > 0.5f ? latencySamplesShared.load() : 0) + StereoCorrectEngine::latencySamples;
+    const int wanted = latencySamplesShared.load() + StereoCorrectEngine::latencySamples;   // constant
 
     if (wanted != getLatencySamples())
         setLatencySamples (wanted);
@@ -263,12 +301,12 @@ void MoonPhaseAudioProcessor::processChunk (juce::AudioBuffer<float>& chunk, boo
     juce::AudioBuffer<float> dry (dryBuffer.getArrayOfWritePointers(), numCh, 0, n);
     for (int c = 0; c < numCh; ++c)
         dry.copyFrom (c, 0, main, c, 0, n);
-    dryDelay.setDelay ((taOn ? taLatency : 0) + StereoCorrectEngine::latencySamples);
     dryDelay.process (dry, numCh, n);
 
     juce::AudioBuffer<float> wet (wetBuffer.getArrayOfWritePointers(), numCh, 0, n);
 
     // ---- TRACK ALIGN (does no work while off and fully faded out)
+    auto& taGain = taFade.gain;
     if (taOn || taGain.isSmoothing() || taGain.getCurrentValue() > 0.0f)
     {
         if (! taActive)
@@ -295,37 +333,80 @@ void MoonPhaseAudioProcessor::processChunk (juce::AudioBuffer<float>& chunk, boo
             taWarmup -= start;
         }
 
+        taDelay.process (main, numCh, n);          // the block's latency also while it is off
         taGain.setTargetValue (taOn && taWarmup == 0 ? 1.0f : 0.0f);
-        mixWithRamp (main, wet, taGain, numCh, start, n - start);
+        taFade.mix (main, wet, numCh, start, n - start);
     }
     else
     {
         taActive = false;
         taWarmup = 0;
+        taDelay.process (main, numCh, n);
     }
 
     // ---- STEREO CORRECT (does no work while off and fully faded out)
+    auto& scGain = scFade.gain;
     scGain.setTargetValue (scOn ? 1.0f : 0.0f);
     if (scOn || scGain.isSmoothing() || scGain.getCurrentValue() > 0.0f)
     {
         stereoCorrect.setSettings (getEffectiveStereoSettings());
-        if (! scActive) { stereoCorrect.reset(); scActive = true; }
+        if (! scActive)
+        {
+            stereoCorrect.reset();
+            scActive = true;
+            // switching on from fully off: its delay line must fill before the fade-in
+            scWarmup = (scOn && scGain.getCurrentValue() <= 0.0f) ? StereoCorrectEngine::latencySamples : 0;
+        }
 
         for (int c = 0; c < numCh; ++c)
             wet.copyFrom (c, 0, main, c, 0, n);
         stereoCorrect.process (wet);
         scDelay.process (main, numCh, n);          // the block's constant latency also when it is faded out
-        mixWithRamp (main, wet, scGain, numCh, 0, n);
+        int start = 0;
+        if (! scOn) scWarmup = 0;
+        if (scWarmup > 0)
+        {
+            start = juce::jmin (n, scWarmup);
+            scWarmup -= start;
+        }
+        if (scWarmup > 0 || start > 0)
+            scGain.setTargetValue (scWarmup == 0 && scOn ? 1.0f : 0.0f);
+        scFade.mix (main, wet, numCh, start, n - start);
     }
     else
     {
         scActive = false;
+        scWarmup = 0;
         scDelay.process (main, numCh, n);
     }
 
     // ---- BYPASS / ORIGINAL: crossfade to the latency-aligned original
-    originalGain.setTargetValue (original ? 1.0f : 0.0f);
-    mixWithRamp (main, dry, originalGain, numCh, 0, n);
+    originalFade.gain.setTargetValue (original ? 1.0f : 0.0f);
+    originalFade.mix (main, dry, numCh, 0, n);
+
+    // ---- monitoring: difference (what the plugin changed) and mono fold-down
+    deltaGain.setTargetValue (deltaParam->load() > 0.5f ? 1.0f : 0.0f);
+    if (deltaGain.isSmoothing() || deltaGain.getCurrentValue() > 0.0f)
+        for (int i = 0; i < n; ++i)
+        {
+            const float g = deltaGain.getNextValue();
+            for (int c = 0; c < numCh; ++c)
+                main.getWritePointer (c)[i] -= g * dry.getSample (c, i);
+        }
+
+    monoGain.setTargetValue (monoParam->load() > 0.5f ? 1.0f : 0.0f);
+    if (numCh >= 2 && (monoGain.isSmoothing() || monoGain.getCurrentValue() > 0.0f))
+    {
+        float* l = main.getWritePointer (0);
+        float* r = main.getWritePointer (1);
+        for (int i = 0; i < n; ++i)
+        {
+            const float g = monoGain.getNextValue();
+            const float m = 0.5f * (l[i] + r[i]);
+            l[i] += g * (m - l[i]);
+            r[i] += g * (m - r[i]);
+        }
+    }
 }
 
 //==============================================================================
@@ -824,7 +905,7 @@ juce::ValueTree MoonPhaseAudioProcessor::captureABSettings() const
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
         {
             const auto id = rp->getParameterID();
-            if (id != param::bypass && id != param::listenOriginal)   // monitoring controls are not part of a setting
+            if (id != param::bypass && id != param::listenOriginal && id != param::listenDelta && id != param::monoCheck)   // monitoring controls are not part of a setting
                 slot.setProperty (id, rp->getValue(), nullptr);
         }
     return slot;

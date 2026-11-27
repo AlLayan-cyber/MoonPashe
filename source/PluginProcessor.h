@@ -163,18 +163,31 @@ private:
     std::atomic<float>* taInvertParam = nullptr;
     std::atomic<float>* taRotationParam = nullptr;
     std::atomic<float>* taRotationHzParam = nullptr;
+    std::atomic<float>* deltaParam = nullptr;
+    std::atomic<float>* monoParam = nullptr;
     std::atomic<float>* scAmountParam = nullptr;
     std::atomic<float>* scDelayParam = nullptr;
     std::array<std::atomic<float>*, moonphase::numStereoBands> scRotParam {}, scWidthParam {}, scBalParam {};
 
     moonphase::TrackAlignEngine trackAlign;
     moonphase::StereoCorrectEngine stereoCorrect;
-    moonphase::DelayLine dryDelay, scDelay;
+    moonphase::DelayLine dryDelay, scDelay, taDelay;
+
+    // Crossfade that keeps the level: linear for identical signals, constant power for
+    // unrelated ones, in between by their measured correlation (no dips, no bumps).
+    struct Crossfader
+    {
+        juce::SmoothedValue<float> gain;
+        double rho = 1.0;
+        void mix (juce::AudioBuffer<float>& dst, const juce::AudioBuffer<float>& wet, int numChannels, int start, int num) noexcept;
+    };
+    Crossfader taFade, scFade, originalFade;
+    juce::SmoothedValue<float> deltaGain, monoGain;
 
     juce::AudioBuffer<float> dryBuffer, wetBuffer;
-    juce::SmoothedValue<float> taGain, scGain, originalGain;
+
     bool taActive = false, scActive = false, prepared = false;
-    int maxBlockSize = 0, lookaheadSamples = 0, numMainChannels = 0, taWarmup = 0, taLatency = 0;
+    int maxBlockSize = 0, lookaheadSamples = 0, numMainChannels = 0, taWarmup = 0, taLatency = 0, scWarmup = 0;
 
     std::atomic<int> latencySamplesShared { 0 };
     std::atomic<double> sampleRateShared { 0.0 };

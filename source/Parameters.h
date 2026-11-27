@@ -8,6 +8,8 @@ namespace moonphase::param
     inline constexpr const char* stereoOn       = "sc_on";
     inline constexpr const char* bypass         = "bypass";
     inline constexpr const char* listenOriginal = "listen_original";
+    inline constexpr const char* listenDelta    = "listen_delta";    // monitoring: only what the plugin changed
+    inline constexpr const char* monoCheck      = "mono_check";      // monitoring: output folded to mono
     inline constexpr const char* trackAlignDelay  = "ta_delay";    // ms, negative = main earlier
     inline constexpr const char* trackAlignInvert = "ta_invert";
     inline constexpr const char* trackAlignRotation   = "ta_rotation";      // degrees, LF all-pass (A4)

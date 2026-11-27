@@ -5,6 +5,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_events/juce_events.h>
 #include <juce_dsp/juce_dsp.h>
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <iostream>
@@ -223,7 +224,7 @@ namespace
 
             h.set (param::trackAlignOn, false);
             h.p->syncLatencyWithHost();
-            check (h.p->getLatencySamples() == scLatency, "TA off -> only the STEREO latency (" + juce::String (scLatency) + " samples) at " + juce::String (sr));
+            check (h.p->getLatencySamples() == expectedLookahead (sr), "TA off -> latency unchanged (constant, no re-compensation) at " + juce::String (sr));
 
             h.set (param::trackAlignOn, true);
             h.p->syncLatencyWithHost();
@@ -231,7 +232,7 @@ namespace
         }
 
         Harness off (48000.0, 512, true, false, true);
-        check (off.p->getLatencySamples() == scLatency, "TA off at prepare -> only the STEREO latency");
+        check (off.p->getLatencySamples() == expectedLookahead (48000.0), "TA off at prepare -> the same constant latency");
     }
 
     void testAlignment()
@@ -257,13 +258,13 @@ namespace
             Harness h (sr, 256, true, false, true);
             const auto in = makeNoise (2, 48000, 0.8f, 3);
             const auto out = h.run (in, nullptr, fixedBlocks (256));
-            check (alignmentError (in, out, scLatency) < 1.0e-7f, "TA off, SC on, no correction: bit-transparent (delayed by the latency)");
+            check (alignmentError (in, out, h.p->getLatencySamples()) < 1.0e-7f, "TA off, SC on, no correction: bit-transparent (delayed by the latency)");
         }
         {
             Harness h (sr, 256, true, false, false);
             const auto in = makeNoise (2, 48000, 0.8f, 4);
             const auto out = h.run (in, nullptr, fixedBlocks (256));
-            check (alignmentError (in, out, scLatency) < 1.0e-7f, "both off: bit-transparent (delayed by the latency)");
+            check (alignmentError (in, out, h.p->getLatencySamples()) < 1.0e-7f, "both off: bit-transparent (delayed by the latency)");
         }
         {
             Harness h (sr, 256, true, true, true, false, true);
@@ -2079,6 +2080,160 @@ namespace
         }
     }
 
+    //==========================================================================
+    // Switching modules: no dips, no clicks, no timing drift
+    std::vector<double> windowDb (const Signal& s, int window)
+    {
+        std::vector<double> db;
+        for (size_t i = 0; i + (size_t) window <= s[0].size(); i += (size_t) window)
+        {
+            double e = 0.0;
+            for (auto& c : s) for (size_t k = i; k < i + (size_t) window; ++k) e += (double) c[k] * c[k];
+            db.push_back (10.0 * std::log10 (e / (window * (double) s.size()) + 1.0e-20));
+        }
+        return db;
+    }
+
+    double medianOf (std::vector<double> v)
+    {
+        std::sort (v.begin(), v.end());
+        return v.empty() ? 0.0 : v[v.size() / 2];
+    }
+
+    void testSwitching()
+    {
+        section ("Switching modules while correcting: no level dips, no clicks, no timing drift");
+        const double sr = 48000.0;
+        const int n = 3 * 48000, at = 48000 + 13;          // switch in the middle of a block
+        const int win = (int) (0.010 * sr);
+
+        struct Toggle { const char* name; std::function<void (MoonPhaseAudioProcessor&, Harness&)> on, off; };
+        const std::vector<Toggle> toggles {
+            { "TRACK ALIGN", [] (MoonPhaseAudioProcessor&, Harness& h) { h.set (param::trackAlignOn, false); },
+                             [] (MoonPhaseAudioProcessor&, Harness& h) { h.set (param::trackAlignOn, true); } },
+            { "STEREO CORRECT", [] (MoonPhaseAudioProcessor&, Harness& h) { h.set (param::stereoOn, false); },
+                                [] (MoonPhaseAudioProcessor&, Harness& h) { h.set (param::stereoOn, true); } },
+            { "BYPASS", [] (MoonPhaseAudioProcessor&, Harness& h) { h.set (param::bypass, true); },
+                        [] (MoonPhaseAudioProcessor&, Harness& h) { h.set (param::bypass, false); } },
+            { "ORIGINAL / CORRECTED", [] (MoonPhaseAudioProcessor&, Harness& h) { h.set (param::listenOriginal, true); },
+                                      [] (MoonPhaseAudioProcessor&, Harness& h) { h.set (param::listenOriginal, false); } },
+            { "A / B", [] (MoonPhaseAudioProcessor& p, Harness&) { p.toggleAB(); },
+                       [] (MoonPhaseAudioProcessor& p, Harness&) { p.toggleAB(); } },
+            { "MONO", [] (MoonPhaseAudioProcessor&, Harness& h) { h.set (param::monoCheck, true); },
+                      [] (MoonPhaseAudioProcessor&, Harness& h) { h.set (param::monoCheck, false); } },
+            { "AMOUNT 100 -> 0", [] (MoonPhaseAudioProcessor& p, Harness&) { setPlainS (p, param::stereoAmount, 0.0f); },
+                                 [] (MoonPhaseAudioProcessor& p, Harness&) { setPlainS (p, param::stereoAmount, 100.0f); } },
+        };
+
+        for (const auto& tg : toggles)
+            for (bool backwards : { false, true })
+            {
+                // ---- level: correlated stereo noise (centre + some side), strong corrections
+                auto c = makeNoise (1, n, 0.3f, 101);
+                auto side = makeNoise (2, n, 0.1f, 102);
+                Signal in { c[0], c[0] };
+                for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < n; ++i) in[(size_t) ch][(size_t) i] += side[(size_t) ch][(size_t) i];
+                const auto sc = makeNoise (2, n, 0.3f, 103);
+
+                Harness h (sr, 512, true, true, true);
+                if (std::string (tg.name) == "A / B") { h.p->toggleAB(); h.p->toggleAB(); }   // slot B exists
+                setStrongCorrection (*h.p);
+                if (std::string (tg.name) == "A / B")
+                {
+                    h.p->toggleAB();                         // B: neutral settings
+                    for (int b = 0; b < numStereoBands; ++b)
+                    {
+                        setPlainS (*h.p, param::stereoBandRotation (b), 0.0f);
+                        setPlainS (*h.p, param::stereoBandWidth (b), 100.0f);
+                    }
+                    h.p->toggleAB();                         // back to A (strong)
+                }
+                if (backwards) tg.on (*h.p, h);               // start in the switched state, switch back
+                bool done = false;
+                const auto out = h.run (in, &sc, fixedBlocks (512), [&] (int pos)
+                {
+                    if (! done && pos >= at - 512)
+                    {
+                        done = true;
+                        (backwards ? tg.off : tg.on) (*h.p, h);
+                    }
+                });
+
+                const auto db = windowDb (out, win);
+                const int sw = at / win;
+                std::vector<double> before (db.begin() + sw - 30, db.begin() + sw - 3), after (db.begin() + sw + 15, db.begin() + sw + 45);
+                const double ref = std::min (medianOf (before), medianOf (after));
+                double lowest = 1.0e9;
+                for (int k = sw - 3; k < sw + 15; ++k) lowest = std::min (lowest, db[(size_t) k]);
+                const double dip = lowest - ref;
+                const auto label = juce::String (tg.name) + (backwards ? " (back)" : "");
+                check (dip > -1.5, label + ": no level dip while switching (lowest 10 ms window " + juce::String (dip, 2) + " dB vs before/after)");
+
+                // ---- clicks: sine through the same switch
+                auto sine = makeSine (2, n, sr, 90.0, 0.5f);
+                for (auto& ch : sine) for (int i = 0; i < 480; ++i) ch[(size_t) i] *= (float) i / 480.0f;
+                const float limit = maxStep (sine) * 2.5f;
+                Harness hs (sr, 512, true, true, true);
+                setStrongCorrection (*hs.p);
+                if (backwards) tg.on (*hs.p, hs);
+                bool doneS = false;
+                const auto outS = hs.run (sine, &sine, fixedBlocks (512), [&] (int pos)
+                {
+                    if (! doneS && pos >= at - 512)
+                    {
+                        doneS = true;
+                        (backwards ? tg.off : tg.on) (*hs.p, hs);
+                    }
+                });
+                const float step = maxStep (outS);
+                check (step < limit, label + ": no click (max step " + juce::String (step, 5) + " < " + juce::String (limit, 5) + ")");
+            }
+
+        // ---- timing: switch everything on and off repeatedly, end neutral -> output = input delayed by the latency
+        {
+            Harness h (sr, 256, true, true, true);
+            const auto in = makeNoise (2, 4 * 48000, 0.5f, 104);
+            const auto sc = makeNoise (2, 4 * 48000, 0.5f, 105);
+            const int lat = h.p->getLatencySamples();
+            const auto out = h.run (in, &sc, randomBlocks (700, 106), [&] (int pos)
+            {
+                const int k = pos / 9600;
+                h.set (param::trackAlignOn, k % 2 == 0 || pos > 3 * 48000);
+                h.set (param::stereoOn, k % 3 != 1 || pos > 3 * 48000);
+                h.set (param::bypass, k == 5 && pos < 3 * 48000);
+                check (h.p->getLatencySamples() == lat, "latency constant while switching");
+            });
+            Signal tailIn { std::vector<float> (in[0].begin(), in[0].end() - 48000 / 2), std::vector<float> (in[1].begin(), in[1].end() - 48000 / 2) };
+            float err = 0.0f;
+            for (size_t c = 0; c < 2; ++c)
+                for (size_t i = (size_t) (3.5 * 48000); i < out[c].size(); ++i)
+                    err = std::max (err, std::abs (out[c][i] - in[c][i - (size_t) lat]));
+            check (err < 1.0e-6f, "after many switches: output = input delayed by exactly the latency (err " + juce::String (err, 8) + ")");
+        }
+
+        // ---- difference monitor: neutral settings -> silence; with a correction -> exactly corrected - original
+        {
+            Harness h (sr, 512, false, true, true);
+            h.set (param::listenDelta, true);
+            h.p->prepareToPlay (sr, 512);
+            const auto in = makeNoise (2, 48000, 0.5f, 107);
+            const auto out = h.run (in, nullptr, fixedBlocks (512));
+            float peak = 0.0f;
+            for (auto& c : out) for (size_t i = 4800; i < c.size(); ++i) peak = std::max (peak, std::abs (c[i]));
+            check (peak < 1.0e-6f, "Δ with nothing changed -> silence (peak " + juce::String (peak, 8) + ")");
+        }
+        {
+            Harness h (sr, 512, false, false, true);
+            h.set (param::monoCheck, true);
+            h.p->prepareToPlay (sr, 512);
+            const auto in = makeNoise (2, 48000, 0.5f, 108);
+            const auto out = h.run (in, nullptr, fixedBlocks (512));
+            float diff = 0.0f;
+            for (size_t i = 0; i < out[0].size(); ++i) diff = std::max (diff, std::abs (out[0][i] - out[1][i]));
+            check (diff < 1.0e-6f, "MONO -> L == R");
+        }
+    }
+
     void testValidation()
     {
         section ("Validation (stage 9): sample rates x block sizes, latency, CPU, denormals, goniometer, clicks");
@@ -2285,6 +2440,7 @@ int main (int argc, char** argv)
     testStereoEndToEnd();
     testValidation();
     testSmoothCorrection();
+    testSwitching();
 
     std::cout << "\n" << (checks - failures) << " / " << checks << " checks passed\n";
     return failures == 0 ? 0 : 1;

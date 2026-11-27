@@ -15,6 +15,8 @@ namespace moonphase::param
         layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { stereoOn, 1 }, "Stereo Correct On", true));
         layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { bypass, 1 }, "Bypass", false));
         layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { listenOriginal, 1 }, "Listen Original", false));
+        layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { listenDelta, 1 }, "Listen Difference", false));
+        layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { monoCheck, 1 }, "Mono Check", false));
 
         layout.add (std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { trackAlignDelay, 1 }, "Track Align Delay",

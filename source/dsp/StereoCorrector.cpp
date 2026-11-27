@@ -18,6 +18,7 @@ namespace moonphase
         smoothCoef = 1.0 - std::exp (-4.6 / (double) fadeSamples);
         bandMixStep = 1.0f / (float) fadeSamples;
         warmSamples = juce::jmax (1, (int) std::lround (0.04 * sr));
+        corrCoef = 1.0 / (0.01 * sr);               // ~10 ms
         reset();
     }
 
@@ -34,6 +35,7 @@ namespace moonphase
         smoothCurrent = SmoothCorrection();
         transition = Transition::Idle;
         curL.reset(); curR.reset(); nextL.reset(); nextR.reset();
+        bandCorr.reset(); smoothCorr.reset();
 
         xoverL.reset();
         xoverR.reset();
@@ -52,7 +54,8 @@ namespace moonphase
             st.midGain = std::pow (10.0, bal / 40.0);
             st.sideGain = target.widthPercent[(size_t) b] * 0.01 * std::pow (10.0, -bal / 40.0);
         }
-        bandMix = target.bandsNeutral() ? 0.0f : 1.0f;
+        bandMix = 0.0f;
+        bandWarmLeft = warmSamples;
     }
 
     void StereoCorrector::updateDelays() noexcept
@@ -94,6 +97,7 @@ namespace moonphase
         {
             smoothNext = target.smooth;
             nextL.reset(); nextR.reset();
+            smoothCorr.reset();
             transition = smoothNext.active() ? Transition::Warming : Transition::Fading;
             transitionPos = 0;
         }
@@ -116,6 +120,8 @@ namespace moonphase
             {
                 const double al = curL.process (smoothCurrent.left, xl), ar = curR.process (smoothCurrent.right, xr);
                 const double bl2 = nextL.process (smoothNext.left, xl), br2 = nextR.process (smoothNext.right, xr);
+                smoothCorr.add (al, bl2, corrCoef);
+                smoothCorr.add (ar, br2, corrCoef);
                 if (transition == Transition::Warming)
                 {
                     xl = al; xr = ar;
@@ -123,9 +129,12 @@ namespace moonphase
                 }
                 else
                 {
-                    const double ft = (double) transitionPos / (double) fadeSamples;
-                    xl = al + ft * (bl2 - al);
-                    xr = ar + ft * (br2 - ar);
+                    // the identity has no warm-up: measure its correlation from the first samples on
+                    const double rho = smoothNext.active() || transitionPos > 64 ? smoothCorr.rho() : 1.0;
+                    double ga, gb;
+                    fadeGains ((double) transitionPos / (double) fadeSamples, rho, ga, gb);
+                    xl = ga * al + gb * bl2;
+                    xr = ga * ar + gb * br2;
                     if (++transitionPos >= fadeSamples)
                     {
                         transition = Transition::Idle;
@@ -178,16 +187,28 @@ namespace moonphase
                 outR += m - s;
             }
 
-            if (bandMix != mixTarget)
+            if (bandWarmLeft > 0)
+                --bandWarmLeft;
+            else if (bandMix != mixTarget)
             {
                 bandMix = mixTarget > bandMix ? juce::jmin (mixTarget, bandMix + bandMixStep)
                                               : juce::jmax (mixTarget, bandMix - bandMixStep);
             }
 
-            if (bandMix > 0.0f)
+            bandCorr.add (xl, outL, corrCoef);
+            bandCorr.add (xr, outR, corrCoef);
+
+            if (bandMix >= 1.0f)
             {
-                left[i]  = (float) (xl + bandMix * (outL - xl));
-                right[i] = (float) (xr + bandMix * (outR - xr));
+                left[i]  = (float) outL;
+                right[i] = (float) outR;
+            }
+            else if (bandMix > 0.0f)
+            {
+                double ga, gb;
+                fadeGains (bandMix, bandCorr.rho(), ga, gb);
+                left[i]  = (float) (ga * xl + gb * outL);
+                right[i] = (float) (ga * xr + gb * outR);
             }
             else if (transition != Transition::Idle || smoothCurrent.active())
             {

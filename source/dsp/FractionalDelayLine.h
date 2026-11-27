@@ -11,7 +11,9 @@ namespace moonphase
     // Integer delays are exact (the kernel is a pure delta at fraction 0).
     //
     // Changes of delay and/or polarity are applied as a short crossfade between
-    // the old and the new reading (no clicks, no Doppler while a knob moves).
+    // the old and the new reading (no clicks, no Doppler while a knob moves). The
+    // crossfade keeps the level: its gains follow the measured correlation of the
+    // two readings (linear for identical ones, constant power for unrelated ones).
     // A minimum delay of halfTaps samples is needed for the interpolator.
     //
     // prepare() allocates; process() is realtime-safe.
@@ -73,19 +75,39 @@ namespace moonphase
                     fadePos = 0;
                     from = current;
                     to = target;
+                    fadeRho = historyCorrelation (numChannels);
                 }
 
-                const float a = fading ? (float) fadePos / (float) fadeLength : 0.0f;
-
-                for (int c = 0; c < numChannels; ++c)
+                if (! fading)
                 {
-                    float* s = io.getWritePointer (c);
-                    buffer.getWritePointer (c)[writePos] = s[i];
-
-                    if (! fading)
+                    for (int c = 0; c < numChannels; ++c)
+                    {
+                        float* s = io.getWritePointer (c);
+                        buffer.getWritePointer (c)[writePos] = s[i];
                         s[i] = current.sign * read (c, current.delay);
-                    else
-                        s[i] = (1.0f - a) * from.sign * read (c, from.delay) + a * to.sign * read (c, to.delay);
+                    }
+                }
+                else
+                {
+                    float va[maxFadeChannels], vb[maxFadeChannels];
+                    const int nc = juce::jmin (numChannels, maxFadeChannels);
+                    for (int c = 0; c < numChannels; ++c)
+                    {
+                        float* s = io.getWritePointer (c);
+                        buffer.getWritePointer (c)[writePos] = s[i];
+                        if (c < nc)
+                        {
+                            va[c] = from.sign * read (c, from.delay);
+                            vb[c] = to.sign * read (c, to.delay);
+                        }
+                    }
+                    const double rho = fadeRho;
+                    const double t = (double) fadePos / (double) fadeLength;
+                    const double ga = std::cos (0.5 * juce::MathConstants<double>::pi * t);
+                    const double gb = std::sin (0.5 * juce::MathConstants<double>::pi * t);
+                    const double k = 1.0 / std::sqrt (juce::jmax (0.25, ga * ga + gb * gb + 2.0 * ga * gb * rho));
+                    for (int c = 0; c < nc; ++c)
+                        io.getWritePointer (c)[i] = (float) (k * (ga * va[c] + gb * vb[c]));
                 }
 
                 if (fading && ++fadePos >= fadeLength)
@@ -194,5 +216,30 @@ namespace moonphase
         double maxDelay = 0.0;
         Setting current, target, from, to;
         bool fading = false;
+        static constexpr int maxFadeChannels = 8;
+        double fadeRho = 1.0;                    // correlation of the old and new reading, fixed for one fade
+
+        // Correlation of the two readings over the recent history (nearest-sample reads):
+        // known before the fade starts, so the fade gains are smooth.
+        double historyCorrelation (int numChannels) const noexcept
+        {
+            const int span = juce::jmin (historySpan, mask - (int) std::ceil (juce::jmax (from.delay, to.delay)) - numTaps);
+            if (span < 16)
+                return 1.0;
+            const int da = (int) std::lround (from.delay), db = (int) std::lround (to.delay);
+            double ea = 0.0, eb = 0.0, c = 0.0;
+            for (int ch = 0; ch < juce::jmin (numChannels, buffer.getNumChannels()); ++ch)
+            {
+                const float* line = buffer.getReadPointer (ch);
+                for (int m = 1; m <= span; ++m)
+                {
+                    const double a = from.sign * line[(writePos - da - m) & mask];
+                    const double b = to.sign * line[(writePos - db - m) & mask];
+                    ea += a * a; eb += b * b; c += a * b;
+                }
+            }
+            return (ea > 1.0e-14 && eb > 1.0e-14) ? juce::jlimit (-1.0, 1.0, c / std::sqrt (ea * eb)) : 1.0;
+        }
+        static constexpr int historySpan = 480;
     };
 }

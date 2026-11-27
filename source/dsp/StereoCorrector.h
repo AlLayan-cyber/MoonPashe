@@ -92,5 +92,26 @@ namespace moonphase
         double smoothCoef = 0.0;                    // one-pole smoothing per sample
         float bandMix = 0.0f;                       // 0 = delayed input, 1 = band path
         float bandMixStep = 0.0f;
+        int bandWarmLeft = 0;                       // after a reset the band filters warm up before they are heard
+
+        // Running correlation of the two signals of each crossfade (band path vs. its
+        // input, old vs. new smooth cascade): the fades keep the level for any correlation.
+        struct Corr
+        {
+            double ea = 0, eb = 0, c = 0;
+            void add (double a, double b, double k) noexcept { ea += k * (a * a - ea); eb += k * (b * b - eb); c += k * (a * b - c); }
+            double rho() const noexcept { return (ea > 1.0e-14 && eb > 1.0e-14) ? juce::jlimit (-1.0, 1.0, c / std::sqrt (ea * eb)) : 1.0; }
+            void reset() noexcept { ea = eb = c = 0; }
+        };
+        Corr bandCorr, smoothCorr;
+        double corrCoef = 0.002;
+        static void fadeGains (double t, double rho, double& ga, double& gb) noexcept
+        {
+            const double pi = 3.141592653589793;
+            const double a = std::cos (0.5 * pi * t), b = std::sin (0.5 * pi * t);
+            const double k = 1.0 / std::sqrt (juce::jmax (0.25, a * a + b * b + 2.0 * a * b * rho));
+            ga = k * a;
+            gb = k * b;
+        }
     };
 }
