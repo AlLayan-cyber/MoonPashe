@@ -1,0 +1,15 @@
+build/
+dist/
+*.user
+.vs/
+.DS_Store
+snapshots/
+build-mac/
+# private specification documents (kept locally, not published)
+PROJECT_SPEC_RU.md
+SPEC_ADDENDUM_RU.md
+DSP_AND_ALGORITHMS.md
+IMPLEMENTATION_PLAN.md
+UI_CONCEPT_NOTES.md
+CLAUDE_CODE_START_PROMPT.md
+assets/

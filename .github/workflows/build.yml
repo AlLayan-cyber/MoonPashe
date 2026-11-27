@@ -1,0 +1,106 @@
+name: Build MOON PHASE
+
+# Builds the plugin on macOS (VST3 + AU + Standalone, universal arm64/x86_64) and
+# Windows (VST3 + Standalone), runs the test bench on both, and uploads zips.
+# Pushing a tag "v*" also publishes them as a GitHub release (download links).
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macOS
+          - os: windows-latest
+            name: Windows
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.name }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (macOS)
+        if: runner.os == 'macOS'
+        run: cmake -S . -B build -G Xcode -DMOONPHASE_JUCE_DIR=/nonexistent
+
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build -A x64 -DMOONPHASE_JUCE_DIR=C:/nonexistent
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test bench
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            ./build/MoonPhaseTests_artefacts/Release/MoonPhaseTests build/snapshots
+          else
+            ./build/MoonPhaseTests_artefacts/Release/MoonPhaseTests.exe build/snapshots
+          fi
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          set -e
+          A=build/MoonPhase_artefacts/Release
+          mkdir -p dist/MOON_PHASE_macOS
+          cp -R "$A/VST3/MOON PHASE.vst3" dist/MOON_PHASE_macOS/
+          cp -R "$A/AU/MOON PHASE.component" dist/MOON_PHASE_macOS/
+          cp -R "$A/Standalone/MOON PHASE.app" dist/MOON_PHASE_macOS/
+          # not notarised: ad-hoc signature so that the bundles load on Apple Silicon
+          for b in dist/MOON_PHASE_macOS/*; do codesign --force --deep --sign - "$b"; done
+          cp INSTALL_RU.md dist/MOON_PHASE_macOS/
+          cd dist && ditto -c -k --keepParent MOON_PHASE_macOS MOON_PHASE_macOS.zip
+
+      - name: Validate AU (auval)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "dist/MOON_PHASE_macOS/MOON PHASE.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          auval -v aufx Mph1 Mnph
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $A = "build/MoonPhase_artefacts/Release"
+          New-Item -ItemType Directory -Force dist/MOON_PHASE_Windows | Out-Null
+          Copy-Item -Recurse "$A/VST3/MOON PHASE.vst3" dist/MOON_PHASE_Windows/
+          Copy-Item "$A/Standalone/MOON PHASE.exe" dist/MOON_PHASE_Windows/
+          Copy-Item INSTALL_RU.md dist/MOON_PHASE_Windows/
+          Compress-Archive -Path dist/MOON_PHASE_Windows -DestinationPath dist/MOON_PHASE_Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MOON_PHASE_${{ matrix.name }}
+          path: dist/*.zip
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          body: |
+            MOON PHASE — сборка для тестирования в DAW (macOS: VST3 + AU + Standalone, universal; Windows: VST3 + Standalone).
+            Установка — INSTALL_RU.md внутри архива.
