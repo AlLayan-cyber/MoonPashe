@@ -5,6 +5,7 @@
 #include "Crossover6.h"
 #include "HilbertPair.h"
 #include "FractionalDelayLine.h"
+#include "AllpassCascade.h"
 
 namespace moonphase
 {
@@ -16,6 +17,7 @@ namespace moonphase
         std::array<double, numStereoBands> rotationDeg {};    // R phase relative to L is reduced by this (L -r/2, R +r/2)
         std::array<double, numStereoBands> widthPercent {};   // side gain * 100
         std::array<double, numStereoBands> balanceDb {};      // + = more mid, less side
+        SmoothCorrection smooth;                              // smooth (all-pass) L/R phase correction
 
         StereoSettings() { widthPercent.fill (100.0); }
 
@@ -27,14 +29,17 @@ namespace moonphase
             return true;
         }
 
+        bool neutral() const noexcept { return bandsNeutral() && delayMs == 0.0 && ! smooth.active(); }
+
         bool operator== (const StereoSettings& o) const noexcept
         {
-            return delayMs == o.delayMs && rotationDeg == o.rotationDeg && widthPercent == o.widthPercent && balanceDb == o.balanceDb;
+            return delayMs == o.delayMs && rotationDeg == o.rotationDeg && widthPercent == o.widthPercent && balanceDb == o.balanceDb
+                && smooth == o.smooth;
         }
     };
 
     // STEREO CORRECT DSP (stereo, in place):
-    //   inter-channel fractional delay  ->  6-band LR4 crossover  ->  per band:
+    //   inter-channel fractional delay  ->  smooth all-pass correction (L, R)  ->  6-band LR4 crossover  ->  per band:
     //   phase rotation of L/R (90-degree network), Mid/Side width and balance  ->  sum.
     //
     // Constant latency: FractionalDelayLine::halfTaps samples (always, also when neutral).
@@ -77,6 +82,13 @@ namespace moonphase
         Crossover6 xoverL, xoverR;
         std::array<HilbertPair, numStereoBands> hilL, hilR;
         std::array<BandState, numStereoBands> bands {};
+        // smooth correction: a new cascade warms up silently, then crossfades in
+        enum class Transition { Idle, Warming, Fading };
+        SmoothCorrection smoothCurrent, smoothNext;
+        AllpassCascadeState curL, curR, nextL, nextR;
+        Transition transition = Transition::Idle;
+        int transitionPos = 0, warmSamples = 0;
+
         double smoothCoef = 0.0;                    // one-pole smoothing per sample
         float bandMix = 0.0f;                       // 0 = delayed input, 1 = band path
         float bandMixStep = 0.0f;

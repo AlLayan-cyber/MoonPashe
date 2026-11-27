@@ -17,6 +17,7 @@ namespace moonphase
         // one-pole smoothing: ~99 % of a change within the fade time
         smoothCoef = 1.0 - std::exp (-4.6 / (double) fadeSamples);
         bandMixStep = 1.0f / (float) fadeSamples;
+        warmSamples = juce::jmax (1, (int) std::lround (0.04 * sr));
         reset();
     }
 
@@ -27,6 +28,10 @@ namespace moonphase
         delayR.setImmediate ((double) latencySamples + juce::jmax (0.0, -d), 1.0f);
         delayL.reset();
         delayR.reset();
+
+        smoothCurrent = target.smooth;
+        transition = Transition::Idle;
+        curL.reset(); curR.reset(); nextL.reset(); nextR.reset();
 
         xoverL.reset();
         xoverR.reset();
@@ -82,10 +87,53 @@ namespace moonphase
         }
         const float mixTarget = target.bandsNeutral() ? 0.0f : 1.0f;
 
+        // a new smooth correction starts its transition (one at a time)
+        if (transition == Transition::Idle && ! (target.smooth == smoothCurrent))
+        {
+            smoothNext = target.smooth;
+            nextL.reset(); nextR.reset();
+            transition = smoothNext.active() ? Transition::Warming : Transition::Fading;
+            transitionPos = 0;
+        }
+
         std::array<double, numStereoBands> bl {}, br {};
         for (int i = 0; i < n; ++i)
         {
-            const double xl = left[i], xr = right[i];
+            double xl = left[i], xr = right[i];
+
+            // ---- smooth all-pass correction
+            if (transition == Transition::Idle)
+            {
+                if (smoothCurrent.active())
+                {
+                    xl = curL.process (smoothCurrent.left, xl);
+                    xr = curR.process (smoothCurrent.right, xr);
+                }
+            }
+            else
+            {
+                const double al = curL.process (smoothCurrent.left, xl), ar = curR.process (smoothCurrent.right, xr);
+                const double bl2 = nextL.process (smoothNext.left, xl), br2 = nextR.process (smoothNext.right, xr);
+                if (transition == Transition::Warming)
+                {
+                    xl = al; xr = ar;
+                    if (++transitionPos >= warmSamples) { transition = Transition::Fading; transitionPos = 0; }
+                }
+                else
+                {
+                    const double ft = (double) transitionPos / (double) fadeSamples;
+                    xl = al + ft * (bl2 - al);
+                    xr = ar + ft * (br2 - ar);
+                    if (++transitionPos >= fadeSamples)
+                    {
+                        transition = Transition::Idle;
+                        smoothCurrent = smoothNext;
+                        std::swap (curL, nextL);
+                        std::swap (curR, nextR);
+                    }
+                }
+            }
+
             xoverL.process (xoverDesign, xl, bl);
             xoverR.process (xoverDesign, xr, br);
 
@@ -138,6 +186,11 @@ namespace moonphase
             {
                 left[i]  = (float) (xl + bandMix * (outL - xl));
                 right[i] = (float) (xr + bandMix * (outR - xr));
+            }
+            else if (transition != Transition::Idle || smoothCurrent.active())
+            {
+                left[i]  = (float) xl;
+                right[i] = (float) xr;
             }
         }
     }

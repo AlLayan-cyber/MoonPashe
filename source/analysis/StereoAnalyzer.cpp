@@ -170,6 +170,19 @@ namespace moonphase
             bandHi[b] = std::min (N / 2, (int) std::floor (std::min (stereoBandEdgesHz[(size_t) b + 1], 0.49 * sr) * N / sr));
         }
 
+        // log grid for the cross-spectrum (smooth phase-correction fit)
+        constexpr int gridPoints = 160;
+        const double gridLo = 20.0, gridHi = std::min (20000.0, 0.45 * sr);
+        std::vector<int> gridOf ((size_t) (N / 2 + 1), -1);
+        for (int k = 1; k <= N / 2; ++k)
+        {
+            const double hz = k * sr / N;
+            if (hz < gridLo || hz > gridHi) continue;
+            gridOf[(size_t) k] = std::min (gridPoints - 1, (int) (gridPoints * std::log (hz / gridLo) / std::log (gridHi / gridLo)));
+        }
+        std::vector<cd> gridCross ((size_t) gridPoints);
+        std::vector<double> gridEnergy ((size_t) gridPoints, 0.0), gridHzSum ((size_t) gridPoints, 0.0), gridCount ((size_t) gridPoints, 0.0);
+
         struct Frame { double ll, rr; cd lr; };
         const int numFrames = (numSamples - N) / hop + 1;
         std::vector<std::array<Frame, numStereoBands>> frames ((size_t) numFrames);
@@ -188,6 +201,17 @@ namespace moonphase
             }
             fft.performRealOnlyForwardTransform (A.data(), true);
             fft.performRealOnlyForwardTransform (B.data(), true);
+
+            for (int k = 1; k <= N / 2; ++k)
+            {
+                const int g = gridOf[(size_t) k];
+                if (g < 0) continue;
+                const cd l (A[(size_t) (2 * k)], A[(size_t) (2 * k + 1)]);
+                const cd r (B[(size_t) (2 * k)], B[(size_t) (2 * k + 1)]);
+                gridCross[(size_t) g] += l * std::conj (r);
+                gridEnergy[(size_t) g] += std::norm (l) + std::norm (r);
+                if (f == 0) { gridHzSum[(size_t) g] += k * sr / N; gridCount[(size_t) g] += 1.0; }
+            }
 
             for (int b = 0; b < numStereoBands; ++b)
             {
@@ -215,6 +239,18 @@ namespace moonphase
         }
         result.valid = true;
         fineSpectrum (left, right, numSamples, sr, result);
+
+        for (int g = 0; g < gridPoints; ++g)
+        {
+            if (gridCount[(size_t) g] <= 0.0) continue;
+            const double hz = gridHzSum[(size_t) g] / gridCount[(size_t) g];
+            int band = 0;
+            while (band < numStereoBands - 1 && hz >= stereoBandEdgesHz[(size_t) band + 1]) ++band;
+            result.crossHz.push_back (hz);
+            result.cross.push_back (gridCross[(size_t) g] * (powerToMs / numFrames));
+            result.crossEnergy.push_back (gridEnergy[(size_t) g] * (powerToMs / numFrames));
+            result.crossBand.push_back (band);
+        }
 
         // ---- overall meters
         const double totE = totLL + totRR;

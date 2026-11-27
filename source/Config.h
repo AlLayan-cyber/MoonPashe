@@ -84,5 +84,11 @@ namespace moonphase::config
     inline constexpr double stereoMinMonoGainDb          = 0.5;    // a band rotation must gain at least this in mono
     inline constexpr double stereoNearBestDb             = 0.3;    // smaller rotation preferred if within this of the best
     inline constexpr double stereoMeterLevelFloorDb      = -90.0;
+
+    // ---- smooth (all-pass) phase correction
+    inline constexpr double smoothPoleMargin             = 240.0;  // pole radius <= 1 - this / fs: group delay of a section <= ~8 ms
+    inline constexpr double smoothKeepWeight             = 0.5;    // weight of "keep the phase" in wide / partial / MANUAL bands
+    inline constexpr double smoothMinImprovement         = 0.004;  // a further all-pass section must improve the fit by this
+    inline constexpr double smoothPreferenceDb           = 0.5;    // smooth wins over band rotation unless the latter gains this much more
     inline constexpr double meterTimeMs                  = 300.0;  // live meters integration time
 }

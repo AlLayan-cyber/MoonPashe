@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <complex>
 #include <vector>
 
 namespace moonphase
@@ -54,6 +55,12 @@ namespace moonphase
         // Third-octave spectrum of each channel (mean square, dB) for the
         // "did the timbre change" check of the optimizer (A7).
         std::vector<double> fineHz, fineLDb, fineRDb;
+
+        // Cross-spectrum L * conj(R) and energy (|L|^2 + |R|^2) on a log grid
+        // (20 Hz .. 0.45 fs): the input of the smooth phase-correction fit.
+        std::vector<double> crossHz, crossEnergy;
+        std::vector<std::complex<double>> cross;
+        std::vector<int> crossBand;   // band index of each grid point
     };
 
     // Offline analysis of a stereo capture (never on the audio thread).

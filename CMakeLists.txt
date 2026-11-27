@@ -44,6 +44,7 @@ set(MOONPHASE_CORE_SOURCES
     source/dsp/StereoCorrectEngine.cpp
     source/dsp/StereoCorrector.cpp
     source/analysis/StereoOptimizer.cpp
+    source/analysis/PhaseFit.cpp
     source/analysis/TrackAlignAnalyzer.cpp
     source/analysis/StereoAnalyzer.cpp)
 
