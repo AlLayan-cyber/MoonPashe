@@ -85,6 +85,15 @@ namespace moonphase::config
     inline constexpr double stereoNearBestDb             = 0.3;    // smaller rotation preferred if within this of the best
     inline constexpr double stereoMeterLevelFloorDb      = -90.0;
 
+    // ---- TRACK ALIGN FOLLOW (per-hit rotation)
+    inline constexpr double followLookaheadMs            = 52.0;   // extra lookahead (part of the constant latency)
+    inline constexpr double followPreMs                  = 10.0;   // window before the kick onset
+    inline constexpr double followWindowMs               = 35.0;   // window after the onset that is judged
+    inline constexpr double followGlideMs                = 5.0;    // the new rotation glides in this long before the window
+    inline constexpr double followRefractoryMs           = 100.0;  // minimum distance between two hits
+    inline constexpr double followOnsetRatio             = 4.0;    // fast / slow LF envelope (6 dB jump) = a hit
+    inline constexpr double followMinGainDb              = 0.5;    // change the rotation only for at least this LF gain
+
     // ---- smooth (all-pass) phase correction
     inline constexpr double smoothPoleMargin             = 240.0;  // pole radius <= 1 - this / fs: group delay of a section <= ~8 ms
     inline constexpr double smoothKeepWeight             = 0.5;    // weight of "keep the phase" in wide / partial / MANUAL bands

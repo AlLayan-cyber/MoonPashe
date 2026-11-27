@@ -6,6 +6,7 @@
 #include <juce_audio_basics/juce_audio_basics.h>
 #include "FractionalDelayLine.h"
 #include "PhaseRotator.h"
+#include "FollowAligner.h"
 #include "SignalDetector.h"
 #include "../Status.h"
 
@@ -28,10 +29,10 @@ namespace moonphase
 
         // Audio thread, before process(): shift in samples (negative = earlier),
         // polarity and LF phase rotation (A4).
-        void setCorrection (double shiftSamples, bool invert, double rotationDeg = 0.0, double rotationHz = 60.0) noexcept;
+        void setCorrection (double shiftSamples, bool invert, double rotationDeg = 0.0, double rotationHz = 60.0, bool follow = false) noexcept;
 
         // Latency the engine adds at shift 0 (what the host must compensate).
-        int getLatencySamples() const noexcept           { return lookahead + FractionalDelayLine::halfTaps; }
+        int getLatencySamples() const noexcept           { return lookahead + FractionalDelayLine::halfTaps + followExtra; }
         double getMinShiftSamples() const noexcept       { return -(double) lookahead; }
         double getMaxShiftSamples() const noexcept       { return maxPositive; }
 
@@ -59,12 +60,22 @@ namespace moonphase
         // For tests: proves that a switched-off block does no work.
         std::uint64_t getProcessedSamples() const noexcept { return processedSamples.load (std::memory_order_relaxed); }
 
+        // FOLLOW status (UI / tests)
+        float getFollowLastDeg() const noexcept   { return follower.lastDeg.load (std::memory_order_relaxed); }
+        float getFollowLastGainDb() const noexcept { return follower.lastGainDb.load (std::memory_order_relaxed); }
+        int getFollowHits() const noexcept        { return follower.hits.load (std::memory_order_relaxed); }
+
     private:
         void capture (const juce::AudioBuffer<float>& main, const juce::AudioBuffer<float>* sidechain) noexcept;
 
         FractionalDelayLine delay;
         PhaseRotator rotator;
+        FollowAligner follower;
         double rotation = 0.0, rotationCentre = 60.0;
+        bool follow = false, followWasOn = false;
+        int followExtra = 0;
+        long long inPos = 0;
+        std::vector<float> monoMain, monoSc;
         SignalDetector mainDetector, scDetector;
         int lookahead = 0;
         double maxPositive = 0.0, shift = 0.0;

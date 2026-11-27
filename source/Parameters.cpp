@@ -24,6 +24,7 @@ namespace moonphase::param
             juce::AudioParameterFloatAttributes().withLabel ("ms")
                 .withStringFromValueFunction ([] (float v, int) { return (v > 0.0f ? "+" : "") + juce::String (v, 2) + " ms"; })));
         layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { trackAlignInvert, 1 }, "Track Align Phase Invert", false));
+        layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { trackAlignFollow, 1 }, "Track Align Follow", false));
         layout.add (std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { trackAlignRotation, 1 }, "Track Align Phase Rotation",
             juce::NormalisableRange<float> (0.0f, 180.0f, 0.1f), 0.0f,

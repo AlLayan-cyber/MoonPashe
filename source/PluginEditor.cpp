@@ -612,6 +612,16 @@ MoonPhaseAudioProcessorEditor::MoonPhaseAudioProcessorEditor (MoonPhaseAudioProc
     bypassAttachment   = std::make_unique<ButtonAttachment> (state, param::bypass, bypassButton);
     originalAttachment = std::make_unique<ButtonAttachment> (state, param::listenOriginal, originalButton);
     invertAttachment   = std::make_unique<ButtonAttachment> (state, param::trackAlignInvert, invertButton);
+    monoAttachment     = std::make_unique<ButtonAttachment> (state, param::monoCheck, monoButton);
+    deltaAttachment    = std::make_unique<ButtonAttachment> (state, param::listenDelta, deltaButton);
+    monoButton.getProperties().set ("accent", (juce::int64) colours::cyan.getARGB());
+    deltaButton.getProperties().set ("accent", (juce::int64) colours::stereo.getARGB());
+    addAndMakeVisible (monoButton);
+    addAndMakeVisible (deltaButton);
+    proofLabel.setColour (juce::Label::textColourId, colours::text);
+    proofLabel.setMinimumHorizontalScale (0.6f);
+    proofLabel.setJustificationType (juce::Justification::topLeft);
+    addAndMakeVisible (proofLabel);
 
     for (auto* b : { &trackAlignToggle, &stereoToggle, &bypassButton, &originalButton, &invertButton })
         addAndMakeVisible (b);
@@ -844,6 +854,11 @@ void MoonPhaseAudioProcessorEditor::refreshTexts()
         tiles[i].value.setTooltip (t (tileHints[i]));
     }
     cpuLabel.setTooltip (t (Str::HintCpu));
+    monoButton.setButtonText (t (Str::MonoButton));
+    monoButton.setTooltip (t (Str::HintMonoButton));
+    deltaButton.setButtonText (t (Str::DeltaButton));
+    deltaButton.setTooltip (t (Str::HintDeltaButton));
+    proofLabel.setTooltip (t (Str::HintProof));
 
     graph->setTexts (t (Str::GraphTitle), t (Str::GraphEmpty));
     graph->setTooltip (t (Str::HintGraph));
@@ -1072,6 +1087,18 @@ void MoonPhaseAudioProcessorEditor::refreshStereo()
     stereoAnalysisRow.value.setTooltip (i18n::stereoStatusHint (v.status, lang));
     stereoAnalyzeButton.setEnabled (stereoToggle.getToggleState() && v.status != SS::Capturing
                                     && v.status != SS::Calculating && v.status != SS::NeedsStereo);
+
+    // ---- proof: what the optimizer measured on the analysed audio
+    {
+        juce::String proof;
+        if (v.hasSolution && v.solution.status == StereoSolutionStatus::Applied && v.status == SS::Corrected)
+            proof << t (Str::ProofTitle) << ":\n" << t (Str::MonoWord) << " "
+                  << juce::roundToInt (v.solution.monoOverallBefore * 100.0) << " " << arrow << " "
+                  << juce::roundToInt (v.solution.monoOverallAfter * 100.0) << " %" << dot
+                  << t (Str::TimbreWord) << " " << juce::String::fromUTF8 ("\xc2\xb1") << juce::String (v.solution.spectralDeviationDb, 1) << " dB"
+                  << "\n(" << t (Str::AtAmount) << ")";
+        proofLabel.setText (proof, juce::dontSendNotification);
+    }
 
     // ---- band view
     const bool haveAnalysis = v.hasResult && v.result.valid
@@ -1421,8 +1448,8 @@ void MoonPhaseAudioProcessorEditor::paint (juce::Graphics& g)
 
     // motto (A10: the motto stays as a label; no "process mode" switch)
     {
-        auto mottoArea = juce::Rectangle<float> ((float) moonArea.getRight() + 24.0f * s, footer.getY() + 22.0f * s,
-                                                 (float) bypassButton.getX() - (float) moonArea.getRight() - 40.0f * s, 60.0f * s);
+        auto mottoArea = juce::Rectangle<float> ((float) moonArea.getRight() + 24.0f * s, footer.getY() + 14.0f * s,
+                                                 (float) bypassButton.getX() - (float) moonArea.getRight() - 40.0f * s, 50.0f * s);
         g.setColour (colours::cyan);
         g.setFont (font (15.0f * s, true));
         g.drawFittedText (i18n::get (Str::Motto, lang), mottoArea.toNearestInt(), juce::Justification::centredLeft, 3);
@@ -1591,7 +1618,14 @@ void MoonPhaseAudioProcessorEditor::resized()
     const int buttonH = right.getHeight() / 3;
     bypassButton.setBounds (right.removeFromTop (buttonH).reduced (0, px (4.0f)));
     originalButton.setBounds (right.removeFromTop (buttonH).reduced (0, px (4.0f)));
-    abButton.setBounds (right.reduced (px (20.0f), px (4.0f)));
+    {
+        auto row = right.reduced (0, px (4.0f));
+        monoButton.setBounds (row.removeFromLeft (px (62.0f)));
+        row.removeFromLeft (px (6.0f));
+        deltaButton.setBounds (row.removeFromLeft (px (44.0f)));
+        row.removeFromLeft (px (6.0f));
+        abButton.setBounds (row);
+    }
 
     resultsArea = footer.removeFromLeft (px (470.0f));
     {
@@ -1616,5 +1650,7 @@ void MoonPhaseAudioProcessorEditor::resized()
     moonArea = footer.removeFromLeft (moonSize).withSizeKeepingCentre (moonSize, moonSize);
     footer.removeFromLeft (px (20.0f));
     cpuLabel.setFont (font (13.0f * s));
-    cpuLabel.setBounds (footer.removeFromBottom (px (26.0f)).withTrimmedRight (px (16.0f)));
+    cpuLabel.setBounds (footer.removeFromBottom (px (24.0f)).withTrimmedRight (px (16.0f)));
+    proofLabel.setFont (font (12.5f * s));
+    proofLabel.setBounds (footer.withTrimmedTop (px (62.0f)).withTrimmedRight (px (12.0f)));
 }

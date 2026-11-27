@@ -162,12 +162,37 @@ namespace
     float alignmentError (const Signal& in, const Signal& out, int delay)
     {
         float err = 0.0f;
+        long long firstBad = -1;
+        size_t badChannel = 0;
         for (size_t c = 0; c < out.size(); ++c)
             for (size_t i = 0; i < out[c].size(); ++i)
             {
                 const float expected = (int) i >= delay ? in[c][i - (size_t) delay] : 0.0f;
-                err = juce::jmax (err, std::abs (out[c][i] - expected));
+                const float e = std::abs (out[c][i] - expected);
+                if (e > 1.0e-3f && firstBad < 0) { firstBad = (long long) i; badChannel = c; }
+                err = juce::jmax (err, e);
             }
+
+        // diagnostics (printed a few times): where it goes wrong and which delay the output really has
+        static int reports = 0;
+        if (firstBad >= 0 && reports < 4)
+        {
+            ++reports;
+            const auto& o = out[badChannel];
+            const auto& x = in[std::min (badChannel, in.size() - 1)];
+            const size_t probe = std::min (o.size() - 256, (size_t) firstBad + 4096);
+            int found = -1;
+            for (int lag = 0; lag < 20000 && found < 0; ++lag)
+            {
+                if ((size_t) lag > probe) break;
+                float m = 0.0f;
+                for (size_t k = 0; k < 128; ++k) m = std::max (m, std::abs (o[probe + k] - x[probe + k - (size_t) lag]));
+                if (m < 1.0e-4f) found = lag;
+            }
+            std::cout << "  debug: alignment mismatch ch " << badChannel << " first at " << firstBad << " (expected delay " << delay
+                      << "), output really delayed by " << found << ", out " << o[(size_t) firstBad] << " vs "
+                      << ((long long) firstBad >= delay ? x[(size_t) (firstBad - delay)] : 0.0f) << std::endl;
+        }
         return err;
     }
 
@@ -188,7 +213,7 @@ namespace
 
     // STEREO CORRECT has a constant latency (exact inter-channel delays), always reported.
     constexpr int scLatency = StereoCorrectEngine::latencySamples;
-    int expectedLookahead (double sr) { return (int) std::lround (config::lookaheadMs * 0.001 * sr) + FractionalDelayLine::halfTaps + scLatency; }
+    int expectedLookahead (double sr) { return (int) std::lround (config::lookaheadMs * 0.001 * sr) + FractionalDelayLine::halfTaps + (int) std::lround (config::followLookaheadMs * 0.001 * sr) + scLatency; }
 
     //==========================================================================
     void testLayouts()
@@ -2234,6 +2259,87 @@ namespace
         }
     }
 
+    //==========================================================================
+    // TRACK ALIGN FOLLOW (per-hit rotation)
+    void testFollow()
+    {
+        section ("TRACK ALIGN FOLLOW: rotation chosen per kick hit, glided, no clicks or dips");
+        const double sr = 48000.0;
+        const int n = 8 * 48000, period = 24000;
+        const double pi = juce::MathConstants<double>::pi;
+
+        // kick: decaying 55 Hz bursts every 0.5 s; bass: steady 53.33 Hz (its phase at each hit moves by 120 deg)
+        std::vector<float> kick ((size_t) n, 0.0f), bass ((size_t) n);
+        for (int h = 0; h * period < n; ++h)
+            for (int i = 0; i < 9600 && h * period + i < n; ++i)
+                kick[(size_t) (h * period + i)] = (float) (0.6 * std::exp (-i / (0.08 * sr)) * std::sin (2.0 * pi * 55.0 * i / sr));
+        for (int i = 0; i < n; ++i)
+            bass[(size_t) i] = (float) (0.4 * std::sin (2.0 * pi * 53.333 * i / sr));
+        for (int i = 0; i < 480; ++i) bass[(size_t) i] *= (float) i / 480.0f;
+
+        auto lowEnd = [&] (bool follow, Signal& outBass, int& hits)
+        {
+            Harness h (sr, 512, true, true, false);
+            setPlain (*h.p, param::trackAlignRotationHz, 53.3f);
+            setPlain (*h.p, param::trackAlignRotation, 60.0f);
+            h.set (param::trackAlignFollow, follow);
+            h.p->prepareToPlay (sr, 512);
+            const int lat = h.p->getLatencySamples();
+            const Signal main { bass, bass }, sc { kick, kick };
+            outBass = h.run (main, &sc, fixedBlocks (512));
+            hits = h.p->getTrackAlignEngine().getFollowHits();
+            // the kick as the host plays it (compensated by the latency) + the processed bass
+            double e = 0.0;
+            for (int hIdx = 2; (hIdx + 1) * period + lat < n; ++hIdx)
+                for (int i = 0; i < (int) (0.035 * sr); ++i)
+                {
+                    const int k = hIdx * period + i;
+                    const double sum = kick[(size_t) k] + outBass[0][(size_t) (k + lat)];
+                    e += sum * sum;
+                }
+            return 10.0 * std::log10 (e);
+        };
+
+        Signal offOut, onOut;
+        int hitsOff = 0, hitsOn = 0;
+        const double eOff = lowEnd (false, offOut, hitsOff);
+        const double eOn = lowEnd (true, onOut, hitsOn);
+        std::cout << "  info: FOLLOW low end on the hits " << juce::String (eOn - eOff, 2) << " dB vs the fixed rotation, " << hitsOn << " hits\n";
+        check (hitsOn >= 14, "FOLLOW detects the kick hits (" + juce::String (hitsOn) + ")");
+        check (eOn > eOff + 0.5, "FOLLOW: Kick + Bass low end on the hits stronger than with one fixed rotation (+" + juce::String (eOn - eOff, 2) + " dB)");
+
+        // no clicks: the bass alone through FOLLOW stays smooth
+        Signal measured { std::vector<float> (onOut[0].begin() + 4800, onOut[0].end()) };
+        Signal reference { std::vector<float> (bass.begin() + 4800, bass.end()) };
+        const float step = maxStep (measured), limit = maxStep (reference) * 2.5f;
+        { Signal mo { std::vector<float> (offOut[0].begin() + 4800, offOut[0].end()) }; const float so = maxStep (mo); std::cout << "  debug: FOLLOW off max step " << so << " at " << lastMaxStepIndex + 4800 << std::endl; }
+        { const size_t idx = lastMaxStepIndex + 4800; std::cout << "  debug: max step at " << idx << ", hit-relative (output time) " << ((long long) idx - expectedLookahead (sr)) % 24000 << '\n'; }
+        check (step < limit, "FOLLOW: no clicks on rotation changes (max step " + juce::String (step, 5) + " < " + juce::String (limit, 5) + ")");
+
+        // no dips: the bass level stays constant (all-pass glide, no cross-mixing)
+        const auto db = windowDb (Signal { std::vector<float> (onOut[0].begin() + 48000, onOut[0].end()) }, (int) (0.01 * sr));
+        const double med = medianOf (db);
+        double lowest = 1.0e9;
+        for (double v : db) lowest = std::min (lowest, v);
+        check (lowest - med > -1.0, "FOLLOW: no level dips in the bass (lowest 10 ms window " + juce::String (lowest - med, 2) + " dB vs median)");
+
+        // FOLLOW on/off while playing: no clicks
+        {
+            Harness h (sr, 512, true, true, false);
+            setPlain (*h.p, param::trackAlignRotationHz, 53.3f);
+            setPlain (*h.p, param::trackAlignRotation, 60.0f);
+            const Signal main { bass, bass }, sc { kick, kick };
+            const auto out = h.run (main, &sc, fixedBlocks (512), [&] (int pos)
+            {
+                if (pos >= 2 * 48000 && pos < 2 * 48000 + 512) h.set (param::trackAlignFollow, true);
+                if (pos >= 5 * 48000 && pos < 5 * 48000 + 512) h.set (param::trackAlignFollow, false);
+            });
+            Signal m2 { std::vector<float> (out[0].begin() + 4800, out[0].end()) };
+            const float st = maxStep (m2);
+            check (st < limit, "FOLLOW on/off while playing: max step " + juce::String (st, 5));
+        }
+    }
+
     void testValidation()
     {
         section ("Validation (stage 9): sample rates x block sizes, latency, CPU, denormals, goniometer, clicks");
@@ -2441,6 +2547,7 @@ int main (int argc, char** argv)
     testValidation();
     testSmoothCorrection();
     testSwitching();
+    testFollow();
 
     std::cout << "\n" << (checks - failures) << " / " << checks << " checks passed\n";
     return failures == 0 ? 0 : 1;

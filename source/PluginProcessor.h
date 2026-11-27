@@ -163,6 +163,7 @@ private:
     std::atomic<float>* taInvertParam = nullptr;
     std::atomic<float>* taRotationParam = nullptr;
     std::atomic<float>* taRotationHzParam = nullptr;
+    std::atomic<float>* taFollowParam = nullptr;
     std::atomic<float>* deltaParam = nullptr;
     std::atomic<float>* monoParam = nullptr;
     std::atomic<float>* scAmountParam = nullptr;

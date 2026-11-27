@@ -36,7 +36,11 @@ namespace moonphase
     void TrackAlignEngine::prepare (double sampleRate, int numMainChannels, int lookaheadSamples, int fadeSamples, int captureSamples)
     {
         lookahead = juce::jmax (0, lookaheadSamples);
+        followExtra = (int) std::lround (config::followLookaheadMs * 0.001 * sampleRate);
         maxPositive = std::round (config::maxPositiveDelayMs * 0.001 * sampleRate);
+        follower.prepare (sampleRate, getLatencySamples() + (int) maxPositive + (int) std::lround (0.25 * sampleRate));
+        monoMain.assign (8192, 0.0f);
+        monoSc.assign (8192, 0.0f);
         delay.prepare (numMainChannels, getLatencySamples() + (int) maxPositive, fadeSamples);
         rotator.setTarget (rotation, rotationCentre);
         rotator.prepare (sampleRate, fadeSamples);
@@ -53,12 +57,13 @@ namespace moonphase
         reset();
     }
 
-    void TrackAlignEngine::setCorrection (double shiftSamples, bool invert, double rotationDeg, double rotationHz) noexcept
+    void TrackAlignEngine::setCorrection (double shiftSamples, bool invert, double rotationDeg, double rotationHz, bool followOn) noexcept
     {
         shift = juce::jlimit (getMinShiftSamples(), getMaxShiftSamples(), shiftSamples);
         inverted = invert;
         rotation = rotationDeg;
         rotationCentre = rotationHz;
+        follow = followOn;
     }
 
     void TrackAlignEngine::reset()
@@ -68,6 +73,8 @@ namespace moonphase
         delay.reset();
         rotator.setTarget (rotation, rotationCentre);
         rotator.reset();
+        follower.reset();
+        followWasOn = false;
         mainDetector.reset();
         scDetector.reset();
         mainStatus.store ((int) SignalStatus::WaitingForAudio, std::memory_order_relaxed);
@@ -112,10 +119,70 @@ namespace moonphase
         capture (main, sidechain);
 
         // Correction: at shift 0 the delay equals the compensated latency -> net timing unchanged.
+        // FOLLOW: feed the per-hit analysis with the input (before any delay)
+        if (follow)
+        {
+            if (! followWasOn) { follower.reset(); followWasOn = true; }
+            const bool haveSc = sidechain != nullptr && sidechain->getNumChannels() > 0;
+            for (int pos = 0; pos < n; pos += (int) monoMain.size())
+            {
+                const int len = juce::jmin ((int) monoMain.size(), n - pos);
+                for (int i = 0; i < len; ++i)
+                {
+                    float m = 0.0f, s = 0.0f;
+                    for (int c = 0; c < numCh; ++c) m += main.getSample (c, pos + i);
+                    if (haveSc)
+                        for (int c = 0; c < sidechain->getNumChannels(); ++c) s += sidechain->getSample (c, pos + i);
+                    follower.push (inPos + pos + i, m / (float) juce::jmax (1, numCh),
+                                   haveSc ? s / (float) sidechain->getNumChannels() : 0.0f);
+                }
+            }
+            follower.decide (inPos + n, shift, inverted, rotation, rotationCentre);
+        }
+        else if (followWasOn)
+        {
+            followWasOn = false;
+            follower.reset();
+        }
+
+        // Correction: at shift 0 the delay equals the compensated latency -> net timing unchanged.
         delay.setTarget (getLatencySamples() + shift, inverted ? -1.0f : 1.0f);
         delay.process (main, numCh, n);
-        rotator.setTarget (rotation, rotationCentre);
-        rotator.process (main, numCh, n);
+
+        if (! follow)
+        {
+            rotator.setTarget (rotation, rotationCentre);
+            rotator.process (main, numCh, n);
+        }
+        else
+        {
+            // per-hit rotations start exactly at their (output) time; the output sample i
+            // belongs to kick time inPos + i - latency
+            const long long latency = getLatencySamples();
+            int i0 = 0;
+            while (i0 < n)
+            {
+                const long long due = follower.nextEventTime() + latency - inPos;
+                const int i1 = due > i0 && due < n ? (int) due : (due <= i0 ? i0 : n);
+                if (i1 > i0)
+                {
+                    juce::AudioBuffer<float> part (main.getArrayOfWritePointers(), numCh, i0, i1 - i0);
+                    rotator.process (part, numCh, i1 - i0);
+                }
+                i0 = i1;
+                double deg = 0.0;
+                if (i0 < n && follower.eventDue (inPos + i0 - latency, deg))
+                    rotator.setTarget (deg, rotationCentre, follower.glideSamples());
+                else if (i0 < n && due > n)
+                    break;
+            }
+            if (i0 < n)
+            {
+                juce::AudioBuffer<float> part (main.getArrayOfWritePointers(), numCh, i0, n - i0);
+                rotator.process (part, numCh, n - i0);
+            }
+        }
+        inPos += n;
 
         processedSamples.fetch_add ((std::uint64_t) n, std::memory_order_relaxed);
     }

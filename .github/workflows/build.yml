@@ -52,8 +52,8 @@ jobs:
           "$BIN" build/snapshots > test-output.txt 2>&1 || code=$?
           tail -3 test-output.txt
           # failed checks as annotations (readable without access to the log)
-          grep "FAIL" test-output.txt | head -10 | while read -r line; do echo "::error title=Test ${RUNNER_OS}::${line}"; done
-          grep "info: CPU" test-output.txt | head -8 | while read -r line; do echo "::notice title=CPU ${RUNNER_OS}::${line}"; done
+          (grep "FAIL" test-output.txt || true) | head -10 | while read -r line; do echo "::error title=Test ${RUNNER_OS}::${line}"; done
+          (grep -E "info: CPU|debug:" test-output.txt || true) | head -12 | while read -r line; do echo "::notice title=Info ${RUNNER_OS}::${line}"; done
           exit $code
 
       - name: Package (macOS)

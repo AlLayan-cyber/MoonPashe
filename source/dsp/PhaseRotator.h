@@ -56,6 +56,7 @@ namespace moonphase
         void prepare (double sampleRate, int fadeSamples)
         {
             sr = sampleRate;
+            defaultRamp = currentRamp = juce::jmax (1, fadeSamples);
             coefficient.reset (fadeSamples);
             coefficient.setCurrentAndTargetValue (allpassCoefficient (targetDeg, targetHz, sr));
             reset();
@@ -68,12 +69,19 @@ namespace moonphase
             coefficient.setCurrentAndTargetValue (coefficient.getTargetValue());
         }
 
-        void setTarget (double rotationDeg, double centreHz) noexcept
+        // rampSamples > 0: glide length for this change (only applied when no glide is running)
+        void setTarget (double rotationDeg, double centreHz, int rampSamples = 0) noexcept
         {
             if (rotationDeg != targetDeg || centreHz != targetHz)
             {
                 targetDeg = rotationDeg;
                 targetHz = centreHz;
+                const int wanted = rampSamples > 0 ? rampSamples : defaultRamp;
+                if (! coefficient.isSmoothing() && wanted != currentRamp)
+                {
+                    coefficient.reset (wanted);
+                    currentRamp = wanted;
+                }
                 coefficient.setTargetValue (allpassCoefficient (rotationDeg, centreHz, sr));
             }
         }
@@ -113,6 +121,7 @@ namespace moonphase
 
     private:
         double sr = 48000.0, targetDeg = 0.0, targetHz = 60.0;
+        int defaultRamp = 1, currentRamp = 1;
         juce::SmoothedValue<double> coefficient { 1.0 };
         double x1[maxChannels] {}, y1[maxChannels] {};
     };

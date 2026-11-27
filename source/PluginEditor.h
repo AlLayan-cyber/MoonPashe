@@ -63,7 +63,8 @@ private:
 
     // ---- header / footer
     juce::TextButton languageButton, sizeButton, abButton;
-    juce::ToggleButton bypassButton, originalButton;
+    juce::ToggleButton bypassButton, originalButton, monoButton, deltaButton;
+    juce::Label proofLabel;
     std::array<Tile, 4> tiles;           // correlation, mono, width, M/S
     juce::Label cpuLabel;
 
@@ -91,6 +92,7 @@ private:
     using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     std::unique_ptr<ButtonAttachment> taAttachment, scAttachment, bypassAttachment, originalAttachment, invertAttachment;
+    std::unique_ptr<ButtonAttachment> monoAttachment, deltaAttachment;
     std::unique_ptr<SliderAttachment> delayAttachment, rotationAttachment, amountAttachment;
     std::unique_ptr<SliderAttachment> widthAttachment, balanceAttachment, phaseAttachment;
 

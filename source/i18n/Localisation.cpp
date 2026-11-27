@@ -181,6 +181,17 @@ namespace moonphase::i18n
             { "Output levels: left, mid (mono sum), right.", "Уровни выхода: левый, mid (моно-сумма), правый." },
             { "v1.0", "v1.0" },
             { "phase aligned (smooth)", "фаза выровнена плавно" },
+            { "MONO", "MONO" },
+            { "Listen in mono (L + R) / 2 to check what the correction does for mono playback. Monitoring only: not saved in A/B.",
+              "Слушать в моно (L + R) / 2, чтобы проверить, что коррекция даёт при моно-воспроизведении. Только прослушивание: в A/B не входит." },
+            { "\xce\x94", "\xce\x94" },
+            { "Listen to the difference: only what the plugin changed (corrected minus original). Silence means nothing was changed.",
+              "Слушать разницу: только то, что изменил плагин (исправленное минус оригинал). Тишина — ничего не изменено." },
+            { "Checked on the audio", "Проверено на звуке" },
+            { "Measured by the optimizer on the analysed audio, at AMOUNT 100 %: mono compatibility before and after, and the largest change of the timbre of L or R (third octaves).",
+              "Измерено оптимизатором на проанализированном звуке при AMOUNT 100 %: моносовместимость до и после и наибольшее изменение тембра L или R (по третям октавы)." },
+            { "timbre", "тембр" },
+            { "at AMOUNT 100 %", "при AMOUNT 100 %" },
         };
 
         static_assert (std::size (table) == (size_t) Str::Count, "Localisation table does not match Str enum");

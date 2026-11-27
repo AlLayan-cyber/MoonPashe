@@ -116,6 +116,7 @@ MoonPhaseAudioProcessor::MoonPhaseAudioProcessor()
     taInvertParam = apvts.getRawParameterValue (param::trackAlignInvert);
     taRotationParam   = apvts.getRawParameterValue (param::trackAlignRotation);
     taRotationHzParam = apvts.getRawParameterValue (param::trackAlignRotationHz);
+    taFollowParam     = apvts.getRawParameterValue (param::trackAlignFollow);
     scAmountParam = apvts.getRawParameterValue (param::stereoAmount);
     scDelayParam  = apvts.getRawParameterValue (param::stereoDelay);
     for (int b = 0; b < numStereoBands; ++b)
@@ -180,7 +181,7 @@ void MoonPhaseAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     const bool taOn = taOnParam->load() > 0.5f;
     taLatency = trackAlign.getLatencySamples();
     trackAlign.setCorrection (currentShiftSamples (sampleRate), taInvertParam->load() > 0.5f,
-                              taRotationParam->load(), taRotationHzParam->load());
+                              taRotationParam->load(), taRotationHzParam->load(), taFollowParam->load() > 0.5f);
     const int scLat = StereoCorrectEngine::latencySamples;
     // Constant latency (TRACK ALIGN on or off): switching a block never makes the host
     // re-compensate, so nothing jumps in time.
@@ -321,7 +322,7 @@ void MoonPhaseAudioProcessor::processChunk (juce::AudioBuffer<float>& chunk, boo
         for (int c = 0; c < numCh; ++c)
             wet.copyFrom (c, 0, main, c, 0, n);
         trackAlign.setCorrection (currentShiftSamples (sampleRateShared.load (std::memory_order_relaxed)),
-                                  taInvertParam->load() > 0.5f, taRotationParam->load(), taRotationHzParam->load());
+                                  taInvertParam->load() > 0.5f, taRotationParam->load(), taRotationHzParam->load(), taFollowParam->load() > 0.5f);
         trackAlign.process (wet, sidechainPtr);
 
         int start = 0;

@@ -14,6 +14,7 @@ namespace moonphase::param
     inline constexpr const char* trackAlignInvert = "ta_invert";
     inline constexpr const char* trackAlignRotation   = "ta_rotation";      // degrees, LF all-pass (A4)
     inline constexpr const char* trackAlignRotationHz = "ta_rotation_hz";   // centre frequency of the rotation
+    inline constexpr const char* trackAlignFollow     = "ta_follow";        // per-hit rotation (FOLLOW)
 
     // STEREO CORRECT
     inline constexpr const char* stereoAmount = "sc_amount";   // 0..100 %: strength of the whole correction
