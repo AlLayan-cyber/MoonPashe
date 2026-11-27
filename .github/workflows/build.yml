@@ -58,7 +58,7 @@ jobs:
 
       # the x86-64 half of the universal binary, run through Rosetta on the Apple silicon runner
       - name: Test bench (macOS x86-64 via Rosetta)
-        if: runner.os == 'macOS'
+        if: always() && runner.os == 'macOS'
         continue-on-error: true
         shell: bash
         run: |

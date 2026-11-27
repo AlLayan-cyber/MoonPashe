@@ -2758,6 +2758,28 @@ namespace
                    + juce::String (100.0 * exact / (2.0 * 48000.0), 1) + " %");
         }
 
+        // ---- Q4 per frequency: a sine through the neutral <-> active transition (one-period windows)
+        {
+            juce::String r;
+            for (double f : { 30.0, 100.0, 1000.0 })
+            {
+                const int n = 4 * 48000;
+                const int period = (int) std::lround (48000.0 / f);
+                auto sine = makeSine (2, n, sr, f, 0.5f);
+                Harness h (sr, 512, false, false, true);
+                const auto out = h.run (sine, nullptr, fixedBlocks (512), [&] (int pos)
+                {
+                    setPlainS (*h.p, param::stereoBandRotation (2), pos >= 2 * 48000 ? 0.1f : 0.0f);   // 0 -> 0.1 deg at 2 s
+                });
+                const auto db = windowDb (Signal { std::vector<float> (out[0].begin() + 48000, out[0].end()) }, period);
+                const double med = medianOf (db);
+                double lo = 1e9;
+                for (double v : db) lo = std::min (lo, v);
+                r << " " << juce::String (f, 0) << " Hz: " << juce::String (lo - med, 2) << " dB;";
+            }
+            audit ("Q4 band path switching in (0 -> 0.1 deg), lowest one-period level of a sine:" + r);
+        }
+
         // ---- Q5: smallest non-zero setting in every band: what changes, and by how much
         {
             StereoSettings tiny;
