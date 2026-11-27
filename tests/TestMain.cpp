@@ -216,6 +216,74 @@ namespace
     int expectedLookahead (double sr) { return (int) std::lround (config::lookaheadMs * 0.001 * sr) + FractionalDelayLine::halfTaps + (int) std::lround (config::followLookaheadMs * 0.001 * sr) + scLatency; }
 
     //==========================================================================
+    //==========================================================================
+    // Platform diagnostics: an impulse through each building block (printed as "debug:")
+    juce::String impulseSummary (const std::vector<float>& y)
+    {
+        juce::String r;
+        int shown = 0;
+        for (size_t i = 0; i < y.size() && shown < 4; ++i)
+            if (std::abs (y[i]) > 1.0e-4f)
+            {
+                r << " [" << (int) i << "]=" << juce::String (y[i], 4);
+                ++shown;
+            }
+        return r.isEmpty() ? juce::String (" silent") : r;
+    }
+
+    void testDiagnostics()
+    {
+        section ("Platform diagnostics (impulse responses)");
+        const int n = 8192;
+        std::vector<float> imp ((size_t) n, 0.0f);
+        imp[100] = 1.0f;
+
+        {
+            DelayLine d;
+            d.prepare (1, 32, 960);
+            d.setDelayImmediate (32);
+            auto x = imp;
+            float* ptr[] = { x.data() };
+            juce::AudioBuffer<float> b (ptr, 1, n);
+            d.process (b, 1, n);
+            std::cout << "  debug: DelayLine 32:" << impulseSummary (x) << std::endl;
+        }
+        {
+            FractionalDelayLine d;
+            d.prepare (1, 64, 960);
+            d.setImmediate (32.0, 1.0f);
+            auto x = imp;
+            float* ptr[] = { x.data() };
+            juce::AudioBuffer<float> b (ptr, 1, n);
+            d.process (b, 1, n);
+            std::cout << "  debug: FractionalDelayLine 32:" << impulseSummary (x) << std::endl;
+        }
+        {
+            std::vector<float> l, r;
+            renderStereoCorrection (imp.data(), imp.data(), n, 48000.0, StereoSettings(), l, r);
+            std::cout << "  debug: StereoCorrector neutral:" << impulseSummary (l) << std::endl;
+        }
+        {
+            Harness h (48000.0, 512, false, false, true);
+            const Signal in { imp, imp };
+            const auto out = h.run (in, nullptr, fixedBlocks (512));
+            std::cout << "  debug: plugin SC on (lat " << h.p->getLatencySamples() << "):" << impulseSummary (out[0]) << std::endl;
+        }
+        {
+            Harness h (48000.0, 512, false, false, false);
+            const Signal in { imp, imp };
+            const auto out = h.run (in, nullptr, fixedBlocks (512));
+            std::cout << "  debug: plugin both off:" << impulseSummary (out[0]) << std::endl;
+        }
+        {
+            Harness h (48000.0, 512, false, true, false);
+            const Signal in { imp, imp };
+            const auto out = h.run (in, nullptr, fixedBlocks (512));
+            std::cout << "  debug: plugin TA on:" << impulseSummary (out[0]) << std::endl;
+        }
+        check (true, "diagnostics printed");
+    }
+
     void testLayouts()
     {
         section ("Bus layouts");
@@ -2312,16 +2380,15 @@ namespace
         Signal measured { std::vector<float> (onOut[0].begin() + 4800, onOut[0].end()) };
         Signal reference { std::vector<float> (bass.begin() + 4800, bass.end()) };
         const float step = maxStep (measured), limit = maxStep (reference) * 2.5f;
-        { Signal mo { std::vector<float> (offOut[0].begin() + 4800, offOut[0].end()) }; const float so = maxStep (mo); std::cout << "  debug: FOLLOW off max step " << so << " at " << lastMaxStepIndex + 4800 << std::endl; }
-        { const size_t idx = lastMaxStepIndex + 4800; std::cout << "  debug: max step at " << idx << ", hit-relative (output time) " << ((long long) idx - expectedLookahead (sr)) % 24000 << '\n'; }
         check (step < limit, "FOLLOW: no clicks on rotation changes (max step " + juce::String (step, 5) + " < " + juce::String (limit, 5) + ")");
 
         // no dips: the bass level stays constant (all-pass glide, no cross-mixing)
-        const auto db = windowDb (Signal { std::vector<float> (onOut[0].begin() + 48000, onOut[0].end()) }, (int) (0.01 * sr));
+        // one window = exactly one bass period (900 samples): a steady sine has constant energy per window
+        const auto db = windowDb (Signal { std::vector<float> (onOut[0].begin() + 48000, onOut[0].end()) }, 900);
         const double med = medianOf (db);
         double lowest = 1.0e9;
         for (double v : db) lowest = std::min (lowest, v);
-        check (lowest - med > -1.0, "FOLLOW: no level dips in the bass (lowest 10 ms window " + juce::String (lowest - med, 2) + " dB vs median)");
+        check (lowest - med > -1.0, "FOLLOW: no level dips in the bass (lowest one-period window " + juce::String (lowest - med, 2) + " dB vs median) at window " + juce::String ((int) (std::min_element (db.begin(), db.end()) - db.begin())) + " (hit every 50 windows, from 1 s)");
 
         // FOLLOW on/off while playing: no clicks
         {
@@ -2454,7 +2521,7 @@ namespace
                 if (pos >= 192000 && pos < 192000 + 512) h.set (param::listenOriginal, false);
             });
             const float step = maxStep (out);
-            check (step < limit, "STEREO off/on and ORIGINAL/CORRECTED while correcting: max step " + juce::String (step, 5) + " < " + juce::String (limit, 5));
+            check (step < limit, "STEREO off/on and ORIGINAL/CORRECTED while correcting: max step " + juce::String (step, 5) + " < " + juce::String (limit, 5) + " at " + juce::String ((int) lastMaxStepIndex));
         }
 
         // 8. project round trip with every stereo parameter
@@ -2516,6 +2583,7 @@ int main (int argc, char** argv)
 
     std::cout << "MOON PHASE tests - stages 1-9\n";
 
+    testDiagnostics();
     testLayouts();
     testLatency();
     testAlignment();

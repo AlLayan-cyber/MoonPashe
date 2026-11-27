@@ -613,6 +613,9 @@ MoonPhaseAudioProcessorEditor::MoonPhaseAudioProcessorEditor (MoonPhaseAudioProc
     originalAttachment = std::make_unique<ButtonAttachment> (state, param::listenOriginal, originalButton);
     invertAttachment   = std::make_unique<ButtonAttachment> (state, param::trackAlignInvert, invertButton);
     monoAttachment     = std::make_unique<ButtonAttachment> (state, param::monoCheck, monoButton);
+    followAttachment   = std::make_unique<ButtonAttachment> (state, param::trackAlignFollow, followButton);
+    followButton.getProperties().set ("accent", (juce::int64) colours::cyan.getARGB());
+    addAndMakeVisible (followButton);
     deltaAttachment    = std::make_unique<ButtonAttachment> (state, param::listenDelta, deltaButton);
     monoButton.getProperties().set ("accent", (juce::int64) colours::cyan.getARGB());
     deltaButton.getProperties().set ("accent", (juce::int64) colours::stereo.getARGB());
@@ -854,6 +857,8 @@ void MoonPhaseAudioProcessorEditor::refreshTexts()
         tiles[i].value.setTooltip (t (tileHints[i]));
     }
     cpuLabel.setTooltip (t (Str::HintCpu));
+    followButton.setButtonText (t (Str::FollowButton));
+    followButton.setTooltip (t (Str::HintFollow));
     monoButton.setButtonText (t (Str::MonoButton));
     monoButton.setTooltip (t (Str::HintMonoButton));
     deltaButton.setButtonText (t (Str::DeltaButton));
@@ -925,6 +930,17 @@ void MoonPhaseAudioProcessorEditor::refreshStatuses()
     sizeButton.setButtonText (juce::String (juce::roundToInt (100.0 * getWidth() / 1200.0)) + " %");
     rotationLabel.setText (i18n::get (Str::Rotation, lang) + " @ " + juce::String (processor.getTrackAlignRotationHz(), 0) + " Hz",
                            juce::dontSendNotification);
+    {
+        const auto& ta = processor.getTrackAlignEngine();
+        juce::String tip = i18n::get (Str::HintFollow, lang);
+        if (followButton.getToggleState() && ta.getFollowHits() > 0)
+            tip << "\n\n" << i18n::get (Str::FollowStatus, lang) << ": " << juce::String (ta.getFollowLastDeg(), 0) << degree
+                << " (" << signedText (ta.getFollowLastGainDb(), 1) << " dB)";
+        followButton.setTooltip (tip);
+        followButton.setButtonText (followButton.getToggleState() && ta.getFollowHits() > 0
+                                        ? "FOLLOW " + juce::String (ta.getFollowLastDeg(), 0) + degree
+                                        : i18n::get (Str::FollowButton, lang));
+    }
 
     if (flowing)
         cpuLabel.setText (i18n::get (Str::Cpu, lang) + "  " + juce::String (processor.getCpuLoad() * 100.0f, 1) + " %", juce::dontSendNotification);
@@ -1551,10 +1567,12 @@ void MoonPhaseAudioProcessorEditor::resized()
     ta.removeFromTop (px (6.0f));
 
     auto controls = ta.removeFromTop (px (32.0f));
-    invertButton.setBounds (controls.removeFromLeft (px (140.0f)));
-    controls.removeFromLeft (px (8.0f));
-    applyButton.setBounds (controls.removeFromLeft (px (90.0f)));
-    controls.removeFromLeft (px (12.0f));
+    invertButton.setBounds (controls.removeFromLeft (px (124.0f)));
+    controls.removeFromLeft (px (6.0f));
+    followButton.setBounds (controls.removeFromLeft (px (104.0f)));
+    controls.removeFromLeft (px (6.0f));
+    applyButton.setBounds (controls.removeFromLeft (px (80.0f)));
+    controls.removeFromLeft (px (10.0f));
     layoutRow (currentRow, controls, s);
     currentRow.name.setFont (font (12.0f * s));
     currentRow.value.setFont (font (14.0f * s, true));

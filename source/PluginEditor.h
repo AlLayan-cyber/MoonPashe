@@ -69,7 +69,7 @@ private:
     juce::Label cpuLabel;
 
     // ---- TRACK ALIGN
-    juce::ToggleButton trackAlignToggle, invertButton;
+    juce::ToggleButton trackAlignToggle, invertButton, followButton;
     juce::TextButton analyzeButton, applyButton;
     StatusRow taMainRow, taSidechainRow, taLatencyRow;
     StatusRow analysisRow, shiftRow, polarityRow, gainRow, stabilityRow, typeRow, currentRow;
@@ -92,7 +92,7 @@ private:
     using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     std::unique_ptr<ButtonAttachment> taAttachment, scAttachment, bypassAttachment, originalAttachment, invertAttachment;
-    std::unique_ptr<ButtonAttachment> monoAttachment, deltaAttachment;
+    std::unique_ptr<ButtonAttachment> monoAttachment, deltaAttachment, followAttachment;
     std::unique_ptr<SliderAttachment> delayAttachment, rotationAttachment, amountAttachment;
     std::unique_ptr<SliderAttachment> widthAttachment, balanceAttachment, phaseAttachment;
 

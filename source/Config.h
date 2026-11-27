@@ -86,10 +86,10 @@ namespace moonphase::config
     inline constexpr double stereoMeterLevelFloorDb      = -90.0;
 
     // ---- TRACK ALIGN FOLLOW (per-hit rotation)
-    inline constexpr double followLookaheadMs            = 52.0;   // extra lookahead (part of the constant latency)
+    inline constexpr double followLookaheadMs            = 67.0;   // extra lookahead (part of the constant latency)
     inline constexpr double followPreMs                  = 10.0;   // window before the kick onset
-    inline constexpr double followWindowMs               = 35.0;   // window after the onset that is judged
-    inline constexpr double followGlideMs                = 5.0;    // the new rotation glides in this long before the window
+    inline constexpr double followWindowMs               = 30.0;   // window after the onset that is judged
+    inline constexpr double followGlideMs                = 25.0;   // the new rotation glides in this long before the window
     inline constexpr double followRefractoryMs           = 100.0;  // minimum distance between two hits
     inline constexpr double followOnsetRatio             = 4.0;    // fast / slow LF envelope (6 dB jump) = a hit
     inline constexpr double followMinGainDb              = 0.5;    // change the rotation only for at least this LF gain

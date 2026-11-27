@@ -47,7 +47,13 @@ namespace moonphase
         }
     }
 
-    // Realtime rotator. Coefficient changes are ramped per sample (no clicks).
+    // Realtime rotator. A change glides in the ANGLE domain (the coefficient is
+    // recomputed per sample while gliding): the phase moves evenly over the glide.
+    // Gliding the coefficient itself would be very uneven at low frequencies (most of
+    // a change near 0 deg would happen within a few samples: a click).
+    // Below minFilterDeg the filter itself stays at minFilterDeg and is blended with the
+    // input (phase ~ blend * minFilterDeg, level change < 0.4 %): for tiny angles the
+    // all-pass pole moves next to z = -1, where any change rings at Nyquist.
     class PhaseRotator
     {
     public:
@@ -56,9 +62,11 @@ namespace moonphase
         void prepare (double sampleRate, int fadeSamples)
         {
             sr = sampleRate;
-            defaultRamp = currentRamp = juce::jmax (1, fadeSamples);
-            coefficient.reset (fadeSamples);
-            coefficient.setCurrentAndTargetValue (allpassCoefficient (targetDeg, targetHz, sr));
+            defaultRamp = juce::jmax (1, fadeSamples);
+            angle = targetDeg;
+            centre = targetHz;
+            stepsLeft = 0;
+            updateCoefficient();
             reset();
         }
 
@@ -66,30 +74,26 @@ namespace moonphase
         {
             for (int c = 0; c < maxChannels; ++c)
                 x1[c] = y1[c] = 0.0;
-            coefficient.setCurrentAndTargetValue (coefficient.getTargetValue());
+            angle = targetDeg;
+            centre = targetHz;
+            stepsLeft = 0;
+            updateCoefficient();
         }
 
-        // rampSamples > 0: glide length for this change (only applied when no glide is running)
+        // rampSamples > 0: glide length for this change (default: the fade length)
         void setTarget (double rotationDeg, double centreHz, int rampSamples = 0) noexcept
         {
             if (rotationDeg != targetDeg || centreHz != targetHz)
             {
                 targetDeg = rotationDeg;
                 targetHz = centreHz;
-                const int wanted = rampSamples > 0 ? rampSamples : defaultRamp;
-                if (! coefficient.isSmoothing() && wanted != currentRamp)
-                {
-                    coefficient.reset (wanted);
-                    currentRamp = wanted;
-                }
-                coefficient.setTargetValue (allpassCoefficient (rotationDeg, centreHz, sr));
+                stepsLeft = rampSamples > 0 ? rampSamples : defaultRamp;
+                angleStep = (targetDeg - angle) / stepsLeft;
+                centreStep = (targetHz - centre) / stepsLeft;
             }
         }
 
-        bool isTransparent() const noexcept
-        {
-            return ! coefficient.isSmoothing() && coefficient.getCurrentValue() >= 1.0;
-        }
+        bool isTransparent() const noexcept { return stepsLeft == 0 && angle <= 0.0; }
 
         void process (juce::AudioBuffer<float>& io, int numChannels, int numSamples) noexcept
         {
@@ -106,7 +110,13 @@ namespace moonphase
 
             for (int i = 0; i < numSamples; ++i)
             {
-                const double a = coefficient.getNextValue();
+                if (stepsLeft > 0)
+                {
+                    if (--stepsLeft == 0) { angle = targetDeg; centre = targetHz; }
+                    else { angle += angleStep; centre += centreStep; }
+                    updateCoefficient();
+                }
+                const double a = coef, w = blend;
                 for (int c = 0; c < numChannels; ++c)
                 {
                     float* s = io.getWritePointer (c);
@@ -114,15 +124,24 @@ namespace moonphase
                     const double y = a * x + x1[c] - a * y1[c];
                     x1[c] = x;
                     y1[c] = y;
-                    s[i] = (float) y;
+                    s[i] = (float) (w >= 1.0 ? y : x + w * (y - x));
                 }
             }
         }
 
     private:
+        static constexpr double minFilterDeg = 10.0;
+
+        void updateCoefficient() noexcept
+        {
+            coef = allpassCoefficient (juce::jmax (minFilterDeg, angle), centre, sr);
+            blend = juce::jlimit (0.0, 1.0, angle / minFilterDeg);
+        }
+
+        double blend = 1.0;
         double sr = 48000.0, targetDeg = 0.0, targetHz = 60.0;
-        int defaultRamp = 1, currentRamp = 1;
-        juce::SmoothedValue<double> coefficient { 1.0 };
+        double angle = 0.0, centre = 60.0, angleStep = 0.0, centreStep = 0.0, coef = 1.0;
+        int defaultRamp = 1, stepsLeft = 0;
         double x1[maxChannels] {}, y1[maxChannels] {};
     };
 }

@@ -64,7 +64,8 @@ void MoonPhaseAudioProcessor::Crossfader::mix (juce::AudioBuffer<float>& dst, co
     const double pi = juce::MathConstants<double>::pi;
     for (int i = start; i < start + num; ++i)
     {
-        const double t = gain.getNextValue();
+        const double t0 = gain.getNextValue();
+        const double t = t0 * t0 * (3.0 - 2.0 * t0);       // smoothstep: the gains start and end without a kink
         const double rh = rhoStart + (rhoEnd - rhoStart) * (double) (i - start + 1) / (double) num;
         const double a = std::cos (0.5 * pi * t), b = std::sin (0.5 * pi * t);
         const double k = 1.0 / std::sqrt (juce::jmax (0.25, a * a + b * b + 2.0 * a * b * rh));

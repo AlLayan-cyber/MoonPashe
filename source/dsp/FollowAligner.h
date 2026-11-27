@@ -13,7 +13,7 @@ namespace moonphase
     // TRACK ALIGN "FOLLOW": the LF phase rotation of the main track is chosen anew for
     // every kick hit. The engine's lookahead lets it look at the first ~35 ms of each
     // hit (kick on the sidechain, main as it will be heard) before that hit is played;
-    // the rotation that makes Kick + Bass sum strongest in the low end (within +-60 deg
+    // the rotation that makes Kick + Bass sum strongest in the low end (within +-45 deg
     // of the global setting) is glided in just before the hit. The rotation glides
     // (all-pass coefficient), nothing is cross-mixed: no dips, no clicks.
     //
@@ -130,7 +130,7 @@ namespace moonphase
 
             const double base = currentDeg < 0.0 ? baseDeg : currentDeg;
             double bestScore = -1.0, bestDeg = base, currentScore = -1.0;
-            for (int k = -4; k <= 4; ++k)
+            for (int k = -3; k <= 3; ++k)
             {
                 const double deg = juce::jlimit (0.0, 180.0, baseDeg + 15.0 * k);
                 const double a = allpassCoefficient (deg, centreHz, sr);
