@@ -668,12 +668,17 @@ StereoSettings MoonPhaseAudioProcessor::getEffectiveStereoSettings() const noexc
 {
     StereoSettings s;
     const double a = juce::jlimit (0.0, 1.0, (double) scAmountParam->load() * 0.01);
-    s.delayMs = a * scDelayParam->load();
+    // Parameter snapping (start + n * interval) may leave tiny residues instead of the exact
+    // neutral value, depending on the compiler (fused multiply-add on Apple silicon gives
+    // e.g. 0.0000027 deg instead of 0). Values that close to neutral ARE neutral: otherwise
+    // the band path would be engaged with "no" correction.
+    auto snap = [] (double v, double neutral, double tolerance) { return std::abs (v - neutral) < tolerance ? neutral : v; };
+    s.delayMs = snap (a * scDelayParam->load(), 0.0, 1.0e-4);
     for (int b = 0; b < numStereoBands; ++b)
     {
-        s.rotationDeg[(size_t) b] = a * scRotParam[(size_t) b]->load();
-        s.widthPercent[(size_t) b] = 100.0 + a * (scWidthParam[(size_t) b]->load() - 100.0);
-        s.balanceDb[(size_t) b] = a * scBalParam[(size_t) b]->load();
+        s.rotationDeg[(size_t) b] = snap (a * scRotParam[(size_t) b]->load(), 0.0, 1.0e-3);
+        s.widthPercent[(size_t) b] = snap (100.0 + a * (scWidthParam[(size_t) b]->load() - 100.0), 100.0, 1.0e-3);
+        s.balanceDb[(size_t) b] = snap (a * scBalParam[(size_t) b]->load(), 0.0, 1.0e-4);
     }
     // smooth correction: the precomputed entry for this AMOUNT (10 % steps); the audio
     // thread never waits for the lock, it keeps the previous entry instead
@@ -695,7 +700,8 @@ void MoonPhaseAudioProcessor::requestTrackAlignAnalysis()
 
 double MoonPhaseAudioProcessor::currentShiftSamples (double sampleRate) const noexcept
 {
-    return taDelayParam->load() * 0.001 * sampleRate;
+    const double ms = taDelayParam->load();
+    return std::abs (ms) < 1.0e-4 ? 0.0 : ms * 0.001 * sampleRate;     // snapping residue = 0 (see getEffectiveStereoSettings)
 }
 
 bool MoonPhaseAudioProcessor::applyTrackAlignResult()

@@ -285,6 +285,22 @@ namespace
         check (true, "diagnostics printed");
     }
 
+    void testNeutralResidue()
+    {
+        section ("Parameter residues (Apple silicon FMA): near-neutral values are neutral");
+        Harness h (48000.0, 512, false, false, true);
+        for (int b = 0; b < numStereoBands; ++b)
+        {
+            h.p->getState().getParameter (param::stereoBandRotation (b))->setValueNotifyingHost (0.5f + 1.0e-8f);
+            h.p->getState().getParameter (param::stereoBandWidth (b))->setValueNotifyingHost (0.5f + 1.0e-8f);
+        }
+        const auto s = h.p->getEffectiveStereoSettings();
+        check (s.bandsNeutral(), "rotation / width a few millionths off neutral -> neutral settings");
+        const auto in = makeNoise (2, 48000, 0.5f, 121);
+        const auto out = h.run (in, nullptr, fixedBlocks (512));
+        check (alignmentError (in, out, h.p->getLatencySamples()) < 1.0e-6f, "and the output stays the exactly delayed input");
+    }
+
     void testLayouts()
     {
         section ("Bus layouts");
@@ -2651,6 +2667,7 @@ int main (int argc, char** argv)
     std::cout << "MOON PHASE tests - stages 1-9\n";
 
     testDiagnostics();
+    testNeutralResidue();
     testLayouts();
     testLatency();
     testAlignment();

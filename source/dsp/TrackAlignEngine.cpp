@@ -61,7 +61,7 @@ namespace moonphase
     {
         shift = juce::jlimit (getMinShiftSamples(), getMaxShiftSamples(), shiftSamples);
         inverted = invert;
-        rotation = rotationDeg;
+        rotation = std::abs (rotationDeg) < 1.0e-3 ? 0.0 : rotationDeg;   // parameter snapping residue = 0
         rotationCentre = rotationHz;
         follow = followOn;
     }
