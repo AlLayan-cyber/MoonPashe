@@ -1,5 +1,6 @@
 #include "StereoOptimizer.h"
 #include "../Config.h"
+#include "../ai/BandAdvisor.h"
 
 #include <algorithm>
 #include <cmath>
@@ -143,6 +144,22 @@ namespace moonphase
                 sol.action[(size_t) b] = BandAction::Manual;
         }
 
+        // AI-1 advisor (A9): may only hold back a band it judges intentionally wide
+        auto held = manual;
+        sol.aiAvailable = bandAdvisorAvailable();
+        for (int b = 0; b < numStereoBands; ++b)
+        {
+            const auto advice = adviseBand (analysis, b);
+            if (! advice.valid) continue;
+            sol.aiWide[(size_t) b] = advice.pWide;
+            sol.aiProblem[(size_t) b] = advice.pProblem;
+            if (! manual[(size_t) b] && isFixable (analysis.bands[(size_t) b].cls) && advice.pWide >= (float) config::aiWideVetoProbability)
+            {
+                held[(size_t) b] = true;
+                sol.action[(size_t) b] = BandAction::AiKeptWide;
+            }
+        }
+
         Evaluator ev (left, right, n, sr);
         for (int b = 0; b < numStereoBands; ++b)
             sol.monoBefore[(size_t) b] = sol.monoAfter[(size_t) b] = ev.original().bands[(size_t) b].monoShare;
@@ -151,8 +168,8 @@ namespace moonphase
         for (int b = 0; b < numStereoBands; ++b)
         {
             const auto c = analysis.bands[(size_t) b].cls;
-            anyFixable = anyFixable || (! manual[(size_t) b] && isFixable (c));
-            anyProblemLeftToAuto = anyProblemLeftToAuto || (! manual[(size_t) b] && (isFixable (c) || c == BandClass::ProblemInParts));
+            anyFixable = anyFixable || (! held[(size_t) b] && isFixable (c));
+            anyProblemLeftToAuto = anyProblemLeftToAuto || (! held[(size_t) b] && (isFixable (c) || c == BandClass::ProblemInParts));
         }
 
         if (analysis.problemBands == 0 || ! anyProblemLeftToAuto)
@@ -200,7 +217,7 @@ namespace moonphase
         for (int b = 0; b < numStereoBands; ++b)
         {
             const auto& cb = currentEval.analysis.bands[(size_t) b];
-            if (manual[(size_t) b] || ! isFixable (cb.cls))
+            if (held[(size_t) b] || ! isFixable (cb.cls))
                 continue;
             target[(size_t) b] = cb.phaseDiffDeg;
             candidateBand[(size_t) b] = std::abs (cb.phaseDiffDeg) >= 1.0;
@@ -303,7 +320,7 @@ namespace moonphase
             {
                 const auto c = currentEval.analysis.bands[(size_t) b].cls;
                 roles[(size_t) b] = c == BandClass::NoSignal ? FitRole::Ignore
-                                  : (manual[(size_t) b] || c == BandClass::Wide || c == BandClass::ProblemInParts) ? FitRole::Keep
+                                  : (held[(size_t) b] || c == BandClass::Wide || c == BandClass::ProblemInParts) ? FitRole::Keep
                                                                                                                   : FitRole::Align;
                 anyAlign = anyAlign || (roles[(size_t) b] == FitRole::Align && isFixable (c));
             }
@@ -358,7 +375,7 @@ namespace moonphase
                 sol.monoGainDb[(size_t) b] = finalEval.gainDb[(size_t) b];
                 sol.monoAfter[(size_t) b] = finalEval.analysis.bands[(size_t) b].monoShare;
             }
-            if (manual[(size_t) b])
+            if (held[(size_t) b])
                 continue;
             if (finalSettings.rotationDeg[(size_t) b] != 0.0)
                 sol.action[(size_t) b] = BandAction::Rotated;

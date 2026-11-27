@@ -17,6 +17,7 @@
 #include "Parameters.h"
 #include "Config.h"
 #include "PluginEditor.h"
+#include "ai/BandAdvisor.h"
 
 using namespace moonphase;
 using Signal = std::vector<std::vector<float>>;
@@ -2407,6 +2408,72 @@ namespace
         }
     }
 
+    //==========================================================================
+    // AI-1 band advisor
+    void testAdvisor()
+    {
+        section ("AI-1 band advisor: holds back intentional width, never blocks a real problem");
+        const double sr = 48000.0;
+        const int n = 240000;
+        check (bandAdvisorAvailable(), "advisor weights are trained (not the DSP-only fallback)");
+
+        auto describeAi = [] (const StereoSolution& sol)
+        {
+            juce::String t;
+            for (int b = 0; b < numStereoBands; ++b)
+                t << " " << (int) sol.action[(size_t) b] << "(w" << juce::roundToInt (sol.aiWide[(size_t) b] * 100) << ")";
+            return t;
+        };
+
+        // decorrelated -> wide, polarity -> problem
+        {
+            const auto r = analyseSig (makeNoise (2, n, 0.3f, 111), sr);
+            const auto a = adviseBand (r, 3);
+            check (a.valid && a.pWide > 0.8f, "advisor: decorrelated noise -> wide (" + juce::String (a.pWide, 2) + ")");
+            auto pol = makeNoise (1, n, 0.3f, 112);
+            pol.push_back (pol[0]);
+            for (auto& x : pol[1]) x = -x;
+            const auto r2 = analyseSig (pol, sr);
+            const auto b = adviseBand (r2, 3);
+            check (b.valid && b.pProblem > 0.8f, "advisor: R = -L -> problem (" + juce::String (b.pProblem, 2) + ")");
+        }
+
+        // Haas and chorus: intentional width must not be "corrected"
+        auto haas = [&] (double ms)
+        {
+            auto x = makeNoise (1, n, 0.3f, 113);
+            const int d = (int) std::lround (ms * 0.001 * sr);
+            std::vector<float> r ((size_t) n, 0.0f);
+            for (int i = d; i < n; ++i) r[(size_t) i] = x[0][(size_t) (i - d)];
+            return Signal { x[0], r };
+        };
+        for (double ms : { 12.0, 25.0 })
+        {
+            const auto sig = haas (ms);
+            const auto sol = optimiseSig (sig, sr);
+            int dspProblems = 0;
+            const auto an = analyseSig (sig, sr);
+            for (auto& b : an.bands) dspProblems += (b.cls == BandClass::PhaseProblem || b.cls == BandClass::Polarity || b.cls == BandClass::InterChannelDelay) ? 1 : 0;
+            std::cout << "  info: Haas " << ms << " ms: DSP rules flag " << dspProblems << " bands as problems; solution" << describeAi (sol) << "\n";
+            check (! sol.smoothUsed && sol.settings.bandsNeutral() && sol.settings.delayMs == 0.0,
+                   "Haas " + juce::String (ms, 0) + " ms (intentional width) is left alone");
+        }
+        {
+            auto x = makeNoise (1, n, 0.3f, 114);
+            std::vector<float> r ((size_t) n, 0.0f);
+            for (int i = 0; i < n; ++i)
+            {
+                const double p = i - (0.012 * sr + 0.002 * sr * std::sin (2.0 * juce::MathConstants<double>::pi * 0.8 * i / sr));
+                if (p < 0) continue;
+                const int k = (int) p; const double f = p - k;
+                if (k + 1 < n) r[(size_t) i] = (float) ((1 - f) * x[0][(size_t) k] + f * x[0][(size_t) k + 1]);
+            }
+            const auto sol = optimiseSig (Signal { x[0], r }, sr);
+            std::cout << "  info: chorus: solution" << describeAi (sol) << "\n";
+            check (! sol.smoothUsed && sol.settings.bandsNeutral() && sol.settings.delayMs == 0.0, "chorus (intentional width) is left alone");
+        }
+    }
+
     void testValidation()
     {
         section ("Validation (stage 9): sample rates x block sizes, latency, CPU, denormals, goniometer, clicks");
@@ -2616,6 +2683,7 @@ int main (int argc, char** argv)
     testSmoothCorrection();
     testSwitching();
     testFollow();
+    testAdvisor();
 
     std::cout << "\n" << (checks - failures) << " / " << checks << " checks passed\n";
     return failures == 0 ? 0 : 1;

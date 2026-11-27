@@ -42,7 +42,7 @@ namespace moonphase::i18n
         LRUnit, LRDelay, HintLRDelay, LRFoundNotUsed,
         WindowSize, HintWindowSize, Motto, Cpu, HintCpu, ResultsTitle, HintBandView, PressAnalyzeStereo, Goniometer, HintGoniometer,
         HintMeters, Version, ActSmooth,
-        FollowButton, HintFollow, FollowStatus,
+        FollowButton, HintFollow, FollowStatus, ActAiWide, AiAdvice,
         MonoButton, HintMonoButton, DeltaButton, HintDeltaButton, ProofTitle, HintProof, TimbreWord, AtAmount,
 
         Count

@@ -18,7 +18,8 @@ namespace moonphase
         Rotated,             // phase rotation
         NoSafeImprovement,   // a problem, but no candidate passed the limits
         Manual,              // the user owns this band
-        SmoothAligned        // brought into phase by the smooth (all-pass) correction
+        SmoothAligned,       // brought into phase by the smooth (all-pass) correction
+        AiKeptWide           // DSP saw a problem, the AI advisor judged it intentionally wide: left alone
     };
 
     enum class StereoSolutionStatus : int
@@ -45,6 +46,8 @@ namespace moonphase
         double spectralDeviationDb = 0.0;              // worst third-octave change of L or R
         double levelDiffChangeDb = 0.0;                // worst change of the L/R level balance
         int candidatesTried = 0;
+        bool aiAvailable = false;
+        std::array<float, numStereoBands> aiWide {}, aiProblem {};   // advisor probabilities per band
     };
 
     // Deterministic, offline (analysis thread). Candidates are judged by running the

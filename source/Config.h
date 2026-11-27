@@ -85,6 +85,9 @@ namespace moonphase::config
     inline constexpr double stereoNearBestDb             = 0.3;    // smaller rotation preferred if within this of the best
     inline constexpr double stereoMeterLevelFloorDb      = -90.0;
 
+    // ---- AI-1 band advisor
+    inline constexpr double aiWideVetoProbability        = 0.8;    // the advisor holds a band back from this confidence on
+
     // ---- TRACK ALIGN FOLLOW (per-hit rotation)
     inline constexpr double followLookaheadMs            = 67.0;   // extra lookahead (part of the constant latency)
     inline constexpr double followPreMs                  = 10.0;   // window before the kick onset

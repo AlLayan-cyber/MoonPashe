@@ -45,6 +45,7 @@ set(MOONPHASE_CORE_SOURCES
     source/dsp/StereoCorrector.cpp
     source/analysis/StereoOptimizer.cpp
     source/analysis/PhaseFit.cpp
+    source/ai/BandAdvisor.cpp
     source/analysis/TrackAlignAnalyzer.cpp
     source/analysis/StereoAnalyzer.cpp)
 
@@ -101,9 +102,17 @@ target_link_libraries(MoonPhaseTests
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)
 
+# ------------------------------------------------------------------ AI-1 training tool (offline)
+juce_add_console_app(MoonPhaseTrain PRODUCT_NAME "MoonPhaseTrain")
+target_sources(MoonPhaseTrain PRIVATE tools/TrainAdvisor.cpp source/analysis/StereoAnalyzer.cpp)
+target_include_directories(MoonPhaseTrain PRIVATE source)
+target_compile_definitions(MoonPhaseTrain PRIVATE ${MOONPHASE_DEFINITIONS})
+target_link_libraries(MoonPhaseTrain PRIVATE juce::juce_core juce::juce_dsp juce::juce_gui_basics PUBLIC juce::juce_recommended_config_flags)
+
 if (MSVC)
     target_compile_options(MoonPhase PRIVATE /utf-8)
     target_compile_options(MoonPhaseTests PRIVATE /utf-8)
+    target_compile_options(MoonPhaseTrain PRIVATE /utf-8)
 endif()
 
 enable_testing()

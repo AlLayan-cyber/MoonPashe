@@ -181,6 +181,8 @@ namespace moonphase::i18n
             { "Output levels: left, mid (mono sum), right.", "Уровни выхода: левый, mid (моно-сумма), правый." },
             { "v1.0", "v1.0" },
             { "phase aligned (smooth)", "фаза выровнена плавно" },
+            { "AI: wide on purpose", "AI: широко намеренно" },
+            { "AI advisor", "AI-советник" },
             { "FOLLOW", "FOLLOW" },
             { "Per-hit phase: for every kick hit the plugin chooses the rotation of the main track (within +-45 deg of ROTATE) that makes Kick + Bass strongest in the low end, and glides to it 25 ms before the hit. Needs the sidechain.",
               "Фаза на каждом ударе: для каждого удара kick плагин выбирает поворот фазы основной дорожки (в пределах +-45 град. от ROTATE), при котором низы Kick + Bass сильнее всего, и плавно переходит к нему за 25 мс до удара. Нужен Sidechain." },

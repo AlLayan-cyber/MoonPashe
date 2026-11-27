@@ -1157,10 +1157,13 @@ void MoonPhaseAudioProcessorEditor::refreshStereo()
                 case BandAction::DelayFixed:        a = Str::ActDelayFixed; ac = colours::cyan; break;
                 case BandAction::NoSafeImprovement: a = Str::ActNoSafe; ac = colours::warning; break;
                 case BandAction::SmoothAligned:     a = Str::ActSmooth; ac = colours::cyan; break;
+                case BandAction::AiKeptWide:        a = Str::ActAiWide; ac = colours::stereo.brighter (0.5f); break;
                 case BandAction::Rotated:
                 case BandAction::Manual:            a = Str::ActUntouched; break;
             }
             col.action = t (a);
+            if (v.solution.action[(size_t) b] == BandAction::AiKeptWide)
+                col.action << " " << juce::roundToInt (v.solution.aiWide[(size_t) b] * 100.0f) << " %";
             col.actionColour = ac;
         }
         else if (haveAnalysis)
@@ -1202,6 +1205,9 @@ void MoonPhaseAudioProcessorEditor::refreshStereo()
                 details << "\n" << juce::String (seg.startSec, 1) << juce::String::fromUTF8 ("\xe2\x80\x93") << juce::String (seg.endSec, 1) << " s";
             if (col.hasAfter)
                 details << "\n" << signedText (v.solution.monoGainDb[(size_t) b], 1) << " dB mono";
+            if (haveSolution && v.solution.aiAvailable)
+                details << "\n" << t (Str::AiAdvice) << ": wide " << juce::roundToInt (v.solution.aiWide[(size_t) b] * 100.0f)
+                        << " % / problem " << juce::roundToInt (v.solution.aiProblem[(size_t) b] * 100.0f) << " %";
         }
         col.tooltip = haveAnalysis ? details : juce::String();
     }
