@@ -41,7 +41,7 @@ namespace moonphase::i18n
         ActNoSignal, ActUntouched, ActWide, ActParts, ActDelayFixed, ActPhase, ActWidth, ActNoSafe,
         LRUnit, LRDelay, HintLRDelay, LRFoundNotUsed,
         WindowSize, HintWindowSize, Motto, Cpu, HintCpu, ResultsTitle, HintBandView, PressAnalyzeStereo, Goniometer, HintGoniometer,
-        HintMeters, Version,
+        HintMeters, Version, ActSmooth,
 
         Count
     };

@@ -1113,6 +1113,7 @@ void MoonPhaseAudioProcessorEditor::refreshStereo()
                 case BandAction::PartsOnly:         a = Str::ActParts; ac = colours::warning; break;
                 case BandAction::DelayFixed:        a = Str::ActDelayFixed; ac = colours::cyan; break;
                 case BandAction::NoSafeImprovement: a = Str::ActNoSafe; ac = colours::warning; break;
+                case BandAction::SmoothAligned:     a = Str::ActSmooth; ac = colours::cyan; break;
                 case BandAction::Rotated:
                 case BandAction::Manual:            a = Str::ActUntouched; break;
             }

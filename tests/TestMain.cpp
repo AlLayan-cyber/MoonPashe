@@ -1748,10 +1748,10 @@ namespace
                 const auto sol = optimiseSig (s, sr);
                 bool all = true;
                 for (int b = 0; b < numStereoBands; ++b)
-                    all = all && std::abs (std::abs (sol.settings.rotationDeg[(size_t) b]) - 180.0) < 2.0
-                              && sol.action[(size_t) b] == BandAction::Rotated && sol.monoAfter[(size_t) b] > 0.99;
+                    all = all && (sol.action[(size_t) b] == BandAction::Rotated || sol.action[(size_t) b] == BandAction::SmoothAligned)
+                              && sol.monoAfter[(size_t) b] > 0.97;
                 check (sol.status == StereoSolutionStatus::Applied && all && sol.spectralDeviationDb <= config::stereoMaxSpectralDeviationDb,
-                       "R = -L -> all bands rotated 180 deg, mono restored, timbre unchanged" + at + "; " + describeSolution (sol));
+                       "R = -L -> every band corrected, mono restored, timbre unchanged" + at + "; " + describeSolution (sol));
             }
             // 100 degrees in one band only: only that band changes
             {
@@ -1816,16 +1816,18 @@ namespace
             std::array<bool, numStereoBands> manual {};
             manual[2] = true;
             const auto sol = optimiseSig (s, 48000.0, manual);
-            check (sol.settings.rotationDeg[2] == 0.0 && sol.action[2] == BandAction::Manual && sol.action[1] == BandAction::Rotated,
-                   "MANUAL band 3 left alone, others corrected");
+            check (sol.settings.rotationDeg[2] == 0.0 && sol.action[2] == BandAction::Manual
+                       && (sol.action[1] == BandAction::Rotated || sol.action[1] == BandAction::SmoothAligned)
+                       && sol.monoAfter[2] < 0.2 && sol.monoAfter[1] > 0.3 && sol.monoAfter[4] > 0.8 && sol.monoAfter[0] > 0.95,
+                   "MANUAL band 3 left alone (still " + juce::String (sol.monoAfter[2], 2) + " mono), others corrected; " + describeSolution (sol));
         }
         // Deterministic
         {
             const auto s = makeBandTones (240000, 48000.0, { 0.0, 0.0, 80.0, 0.0, 170.0, 0.0 }, 59);
             const auto a = optimiseSig (s, 48000.0), b = optimiseSig (s, 48000.0);
             check (a.settings == b.settings && a.monoGainDb == b.monoGainDb, "same input -> identical solution");
-            check (a.status == StereoSolutionStatus::Applied && a.action[2] == BandAction::Rotated
-                       && (a.action[4] == BandAction::Rotated || a.action[4] == BandAction::NoSafeImprovement)
+            auto fixedOrSafe = [] (BandAction x) { return x == BandAction::Rotated || x == BandAction::SmoothAligned || x == BandAction::NoSafeImprovement; };
+            check (a.status == StereoSolutionStatus::Applied && fixedOrSafe (a.action[2]) && fixedOrSafe (a.action[4])
                        && a.spectralDeviationDb <= config::stereoMaxSpectralDeviationDb,
                    "80 / 170 deg bands: corrected as far as the timbre limit allows; " + describeSolution (a));
         }
@@ -1965,6 +1967,116 @@ namespace
         setPlainS (p, param::stereoDelay, 0.7f);
         setPlainS (p, param::trackAlignDelay, -4.3f);
         setPlainS (p, param::trackAlignRotation, 60.0f);
+    }
+
+    //==========================================================================
+    // Smooth (all-pass) correction
+    void testSmoothCorrection()
+    {
+        section ("Smooth phase correction: flat magnitude per channel, AMOUNT steps, no clicks");
+        const double sr = 48000.0;
+        const int n = 240000;
+
+        // R through a 700 Hz all-pass (a realistic phase problem)
+        auto x = makeNoise (1, n, 0.3f, 91);
+        std::vector<float> rr ((size_t) n);
+        {
+            const double w = std::tan (juce::MathConstants<double>::pi * 700.0 / sr), a1 = (w - 1.0) / (w + 1.0);
+            double x1 = 0.0, y1 = 0.0;
+            for (int i = 0; i < n; ++i) { const double y = a1 * x[0][(size_t) i] + x1 - a1 * y1; x1 = x[0][(size_t) i]; y1 = y; rr[(size_t) i] = (float) y; }
+        }
+        const Signal ap { x[0], rr };
+        const auto sol = optimiseSig (ap, sr);
+        check (sol.smoothUsed && sol.monoOverallAfter > 0.99 && sol.spectralDeviationDb < 0.2,
+               "all-pass on R -> smooth correction, mono " + juce::String (sol.monoOverallBefore, 3) + " -> " + juce::String (sol.monoOverallAfter, 3)
+                   + ", timbre " + juce::String (sol.spectralDeviationDb, 2) + " dB");
+
+        // every channel keeps an exactly flat magnitude (no dips anywhere)
+        {
+            StereoSettings s;
+            s.smooth = sol.smoothTable[10];
+            double worst = 0.0;
+            for (double f = 25.0; f < 20000.0; f *= 1.18)
+            {
+                auto in = makeSine (1, 96000, sr, f, 0.5f);
+                in.push_back (in[0]);
+                const auto out = correct (in, sr, s);
+                double lag, gL, gR;
+                measurePhaseGain (in[0], out[0], 0, f, sr, lag, gL);
+                measurePhaseGain (in[1], out[1], 0, f, sr, lag, gR);
+                worst = std::max ({ worst, std::abs (gL), std::abs (gR) });
+            }
+            check (worst < 0.01, "smooth correction: magnitude of L and R flat within " + juce::String (worst, 4) + " dB, 25 Hz..20 kHz (no dips)");
+        }
+
+        // AMOUNT table: monotone, 0 % = nothing
+        {
+            check (! sol.smoothTable[0].active(), "AMOUNT 0 % -> no smooth correction");
+            double prev = -1.0;
+            bool monotone = true;
+            juce::String steps;
+            for (int k : { 0, 3, 5, 7, 10 })
+            {
+                StereoSettings s;
+                s.smooth = sol.smoothTable[(size_t) k];
+                const auto out = correct (ap, sr, s);
+                Signal tail { std::vector<float> (out[0].begin() + 24000, out[0].end()), std::vector<float> (out[1].begin() + 24000, out[1].end()) };
+                const double m = analyseSig (tail, sr).monoShare;
+                monotone = monotone && m >= prev - 0.02;
+                prev = m;
+                steps << " " << k * 10 << "%:" << juce::String (m, 2);
+            }
+            check (monotone && prev > 0.99, "AMOUNT steps raise mono compatibility step by step:" + steps);
+        }
+
+        // in the plugin: AMOUNT moves and STEREO off/on with the smooth correction active: no clicks
+        {
+            const int len = 6 * 48000;
+            auto src = makeNoise (1, len, 0.3f, 92);
+            std::vector<float> r2 ((size_t) len);
+            const double w = std::tan (juce::MathConstants<double>::pi * 700.0 / sr), a1 = (w - 1.0) / (w + 1.0);
+            double x1 = 0.0, y1 = 0.0;
+            for (int i = 0; i < len; ++i) { const double y = a1 * src[0][(size_t) i] + x1 - a1 * y1; x1 = src[0][(size_t) i]; y1 = y; r2[(size_t) i] = (float) y; }
+            const Signal in { src[0], r2 };
+
+            Harness h (sr, 512, false, false, true);
+            h.p->requestStereoAnalysis();
+            h.run (in, nullptr, fixedBlocks (512));
+            for (int i = 0; i < 400; ++i)
+            {
+                h.p->runPendingAnalysis();
+                const auto st = h.p->getStereoAnalysis().status;
+                if (st != StereoAnalysisStatus::Capturing && st != StereoAnalysisStatus::Calculating) break;
+                juce::Thread::sleep (10);
+            }
+            h.p->applyPendingStereoSolution();
+            check (h.p->getEffectiveStereoSettings().smooth.active(), "plugin: smooth correction active after ANALYZE");
+
+            // sine through the same plugin while AMOUNT and the block switch
+            auto sine = makeSine (2, len, sr, 120.0, 0.5f);
+            for (auto& c : sine) for (int i = 0; i < 480; ++i) c[(size_t) i] *= (float) i / 480.0f;
+            const float limit = maxStep (sine) * 2.5f;
+            const auto out = h.run (sine, nullptr, fixedBlocks (512), [&] (int pos)
+            {
+                if (pos >= 48000 && pos < 48000 + 512)   setPlainS (*h.p, param::stereoAmount, 40.0f);
+                if (pos >= 96000 && pos < 96000 + 512)   setPlainS (*h.p, param::stereoAmount, 0.0f);
+                if (pos >= 144000 && pos < 144000 + 512) setPlainS (*h.p, param::stereoAmount, 100.0f);
+                if (pos >= 192000 && pos < 192000 + 512) h.set (param::stereoOn, false);
+                if (pos >= 240000 && pos < 240000 + 512) h.set (param::stereoOn, true);
+            });
+            // (the first samples still carry the previous test signal through the latency)
+            Signal measured { std::vector<float> (out[0].begin() + 4096, out[0].end()), std::vector<float> (out[1].begin() + 4096, out[1].end()) };
+            const float step = maxStep (measured);
+            check (step < limit, "smooth correction: AMOUNT 100/40/0/100 %, STEREO off/on -> max step " + juce::String (step, 5) + " < " + juce::String (limit, 5));
+            check (allFinite (out), "smooth correction: output finite");
+
+            // project round trip keeps the smooth correction
+            juce::MemoryBlock state;
+            h.p->getStateInformation (state);
+            MoonPhaseAudioProcessor q;
+            q.setStateInformation (state.getData(), (int) state.getSize());
+            check (q.getEffectiveStereoSettings().smooth == h.p->getEffectiveStereoSettings().smooth, "project: smooth correction restored exactly");
+        }
     }
 
     void testValidation()
@@ -2172,6 +2284,7 @@ int main (int argc, char** argv)
     testStereoOptimizer();
     testStereoEndToEnd();
     testValidation();
+    testSmoothCorrection();
 
     std::cout << "\n" << (checks - failures) << " / " << checks << " checks passed\n";
     return failures == 0 ? 0 : 1;

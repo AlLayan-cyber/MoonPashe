@@ -29,7 +29,9 @@ namespace moonphase
         delayL.reset();
         delayR.reset();
 
-        smoothCurrent = target.smooth;
+        // after a reset the filters are cold: start without the smooth correction and
+        // let it come in through the normal warm-up + crossfade (no transient)
+        smoothCurrent = SmoothCorrection();
         transition = Transition::Idle;
         curL.reset(); curR.reset(); nextL.reset(); nextR.reset();
 

@@ -90,5 +90,6 @@ namespace moonphase::config
     inline constexpr double smoothKeepWeight             = 0.5;    // weight of "keep the phase" in wide / partial / MANUAL bands
     inline constexpr double smoothMinImprovement         = 0.004;  // a further all-pass section must improve the fit by this
     inline constexpr double smoothPreferenceDb           = 0.5;    // smooth wins over band rotation unless the latter gains this much more
+    inline constexpr double smoothBandAdvantageDb        = 3.0;    // ... or band rotation is this much better in any single band
     inline constexpr double meterTimeMs                  = 300.0;  // live meters integration time
 }

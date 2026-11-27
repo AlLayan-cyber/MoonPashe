@@ -294,9 +294,60 @@ namespace moonphase
             finalEval = Evaluation();
         }
 
+        // ---- 4. smooth all-pass correction: flat magnitude in every channel (no crossover
+        //         dips). Preferred over band rotation when it does about as well.
+        {
+            std::array<FitRole, numStereoBands> roles {};
+            bool anyAlign = false;
+            for (int b = 0; b < numStereoBands; ++b)
+            {
+                const auto c = currentEval.analysis.bands[(size_t) b].cls;
+                roles[(size_t) b] = c == BandClass::NoSignal ? FitRole::Ignore
+                                  : (manual[(size_t) b] || c == BandClass::Wide || c == BandClass::ProblemInParts) ? FitRole::Keep
+                                                                                                                  : FitRole::Align;
+                anyAlign = anyAlign || (roles[(size_t) b] == FitRole::Align && isFixable (c));
+            }
+
+            if (anyAlign)
+            {
+                const auto fit = fitSmoothCorrection (currentEval.analysis, sr, roles);
+                if (fit.valid)
+                {
+                    StereoSettings s = current;
+                    s.smooth = fit.byAmount[10];
+                    const auto e = ev.evaluate (s);
+                    const double before = std::max (ev.original().monoShare, 1.0e-4);
+                    auto overall = [before] (const Evaluation& x) { return 10.0 * std::log10 (std::max (x.analysis.monoShare, 1.0e-4) / before); };
+                    const bool bandChanged = ! finalSettings.bandsNeutral();
+                    const double gainSmooth = overall (e);
+                    const double gainBand = bandChanged ? overall (finalEval) : 0.0;
+                    // band rotation stays if it is clearly better in any single band (an all-pass
+                    // needs about an octave to turn the phase, e.g. next to a MANUAL band)
+                    bool bandClearlyBetter = false;
+                    if (bandChanged)
+                        for (int b = 0; b < numStereoBands; ++b)
+                            bandClearlyBetter = bandClearlyBetter
+                                || finalEval.gainDb[(size_t) b] > e.gainDb[(size_t) b] + config::smoothBandAdvantageDb;
+                    if (withinLimits (e) && gainSmooth >= config::stereoMinMonoGainDb
+                        && (! bandChanged || (gainSmooth >= gainBand - config::smoothPreferenceDb && ! bandClearlyBetter)))
+                    {
+                        finalSettings = s;
+                        finalEval = e;
+                        sol.smoothUsed = true;
+                        sol.smoothTable = fit.byAmount;
+                        sol.delayUsed = s.delayMs != 0.0;
+                    }
+                }
+            }
+        }
+
         sol.settings = finalSettings;
         sol.candidatesTried = ev.runs;
-        const bool changed = sol.delayUsed || ! finalSettings.bandsNeutral();
+        const bool changed = sol.delayUsed || ! finalSettings.bandsNeutral() || sol.smoothUsed;
+        sol.monoOverallBefore = ev.original().monoShare;
+        sol.widthBefore = ev.original().widthPercent;
+        sol.monoOverallAfter = changed ? finalEval.analysis.monoShare : sol.monoOverallBefore;
+        sol.widthAfter = changed ? finalEval.analysis.widthPercent : sol.widthBefore;
         sol.spectralDeviationDb = finalEval.spectralDev;
         sol.levelDiffChangeDb = finalEval.levelDiffChange;
 
@@ -311,6 +362,8 @@ namespace moonphase
                 continue;
             if (finalSettings.rotationDeg[(size_t) b] != 0.0)
                 sol.action[(size_t) b] = BandAction::Rotated;
+            else if (sol.smoothUsed && sol.monoGainDb[(size_t) b] >= config::stereoMinMonoGainDb)
+                sol.action[(size_t) b] = BandAction::SmoothAligned;
             else if (sol.delayUsed && sol.monoGainDb[(size_t) b] >= config::stereoMinMonoGainDb)
                 sol.action[(size_t) b] = BandAction::DelayFixed;
         }

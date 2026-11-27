@@ -396,6 +396,21 @@ void MoonPhaseAudioProcessor::setStateInformation (const void* data, int sizeInB
     if (auto* params = root->getChildByName (apvts.state.getType()))
         apvts.replaceState (juce::ValueTree::fromXml (*params));
     loadStereoExtras();
+    StereoSolution sol;
+    {
+        const juce::ScopedLock rl (resultLock);
+        sol = latestSolution;
+    }
+    setActiveSmooth (sol);
+}
+
+void MoonPhaseAudioProcessor::setActiveSmooth (const StereoSolution& sol)
+{
+    const juce::SpinLock::ScopedLockType sl (smoothLock);
+    if (sol.smoothUsed)
+        activeSmooth = sol.smoothTable;
+    else
+        activeSmooth = {};
 }
 
 //==============================================================================
@@ -417,6 +432,26 @@ void MoonPhaseAudioProcessor::saveStereoExtras()
     st.setProperty ("hasSolution", has, nullptr);
     if (! has)
         return;
+    {
+        juce::StringArray v;
+        for (const auto& c : sol.smoothTable)
+            for (const auto* cas : { &c.left, &c.right })
+            {
+                v.add (juce::String (cas->n));
+                for (int i = 0; i < cas->n; ++i)
+                {
+                    v.add (juce::String (cas->s[(size_t) i].a1, 17));
+                    v.add (juce::String (cas->s[(size_t) i].a2, 17));
+                }
+            }
+        st.setProperty ("smoothUsed", sol.smoothUsed, nullptr);
+        st.setProperty ("smoothTable", v.joinIntoString (" "), nullptr);
+        st.setProperty ("monoOverallBefore", sol.monoOverallBefore, nullptr);
+        st.setProperty ("monoOverallAfter", sol.monoOverallAfter, nullptr);
+        st.setProperty ("widthBefore", sol.widthBefore, nullptr);
+        st.setProperty ("widthAfter", sol.widthAfter, nullptr);
+        st.setProperty ("spectralDev", sol.spectralDeviationDb, nullptr);
+    }
     st.setProperty ("status", (int) sol.status, nullptr);
     st.setProperty ("delayUsed", sol.delayUsed, nullptr);
     st.setProperty ("delayMs", sol.settings.delayMs, nullptr);
@@ -445,6 +480,29 @@ void MoonPhaseAudioProcessor::loadStereoExtras()
     if (! hasSolution)
         return;
     latestSolution.status = (StereoSolutionStatus) (int) st.getProperty ("status", 0);
+    latestSolution.smoothUsed = st.getProperty ("smoothUsed", false);
+    latestSolution.monoOverallBefore = st.getProperty ("monoOverallBefore", 0.0);
+    latestSolution.monoOverallAfter = st.getProperty ("monoOverallAfter", 0.0);
+    latestSolution.widthBefore = st.getProperty ("widthBefore", 0.0);
+    latestSolution.widthAfter = st.getProperty ("widthAfter", 0.0);
+    latestSolution.spectralDeviationDb = st.getProperty ("spectralDev", 0.0);
+    {
+        juce::StringArray v;
+        v.addTokens (st.getProperty ("smoothTable", "").toString(), " ", "");
+        v.removeEmptyStrings();
+        int pos = 0;
+        auto next = [&] { return pos < v.size() ? v[pos++].getDoubleValue() : 0.0; };
+        for (auto& c : latestSolution.smoothTable)
+            for (auto* cas : { &c.left, &c.right })
+            {
+                cas->n = juce::jlimit (0, AllpassCascade::maxSections, (int) next());
+                for (int i = 0; i < cas->n; ++i)
+                {
+                    cas->s[(size_t) i].a1 = next();
+                    cas->s[(size_t) i].a2 = next();
+                }
+            }
+    }
     latestSolution.delayUsed = st.getProperty ("delayUsed", false);
     latestSolution.settings.delayMs = st.getProperty ("delayMs", 0.0);
     for (int b = 0; b < numStereoBands; ++b)
@@ -519,6 +577,7 @@ bool MoonPhaseAudioProcessor::applyPendingStereoSolution()
     for (int u = 0; u < numStereoUnits; ++u)
         if (! stereoManual[(size_t) u].load())
             writeAutoToParams (u, sol);
+    setActiveSmooth (sol);
     return true;
 }
 
@@ -533,6 +592,14 @@ StereoSettings MoonPhaseAudioProcessor::getEffectiveStereoSettings() const noexc
         s.widthPercent[(size_t) b] = 100.0 + a * (scWidthParam[(size_t) b]->load() - 100.0);
         s.balanceDb[(size_t) b] = a * scBalParam[(size_t) b]->load();
     }
+    // smooth correction: the precomputed entry for this AMOUNT (10 % steps); the audio
+    // thread never waits for the lock, it keeps the previous entry instead
+    {
+        const juce::SpinLock::ScopedTryLockType tl (smoothLock);
+        if (tl.isLocked())
+            lastSmooth = activeSmooth[(size_t) juce::jlimit (0, 10, (int) std::lround (a * 10.0))];
+    }
+    s.smooth = lastSmooth;
     return s;
 }
 

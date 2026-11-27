@@ -2,6 +2,7 @@
 
 #include <array>
 #include "StereoAnalyzer.h"
+#include "PhaseFit.h"
 #include "../dsp/StereoCorrector.h"
 
 namespace moonphase
@@ -16,7 +17,8 @@ namespace moonphase
         DelayFixed,          // fixed by the inter-channel delay correction
         Rotated,             // phase rotation
         NoSafeImprovement,   // a problem, but no candidate passed the limits
-        Manual               // the user owns this band
+        Manual,              // the user owns this band
+        SmoothAligned        // brought into phase by the smooth (all-pass) correction
     };
 
     enum class StereoSolutionStatus : int
@@ -33,6 +35,10 @@ namespace moonphase
         StereoSolutionStatus status = StereoSolutionStatus::None;
         StereoSettings settings;                       // full strength (AMOUNT 100 %)
         bool delayUsed = false;
+        bool smoothUsed = false;                       // the smooth all-pass correction was chosen
+        std::array<SmoothCorrection, 11> smoothTable {};   // smooth correction for AMOUNT 0, 10 .. 100 %
+        double monoOverallBefore = 0.0, monoOverallAfter = 0.0;     // mono share of the whole signal
+        double widthBefore = 0.0, widthAfter = 0.0;
         std::array<BandAction, numStereoBands> action {};
         std::array<double, numStereoBands> monoBefore {}, monoAfter {};   // mono share 0..1
         std::array<double, numStereoBands> monoGainDb {};                 // mono energy change per band

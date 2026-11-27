@@ -192,6 +192,12 @@ private:
     bool hasStereoResult = false;
     moonphase::StereoSolution latestSolution;
     bool hasSolution = false;
+
+    // smooth correction table for the audio thread (AMOUNT picks the entry)
+    void setActiveSmooth (const moonphase::StereoSolution& sol);
+    mutable juce::SpinLock smoothLock;
+    std::array<moonphase::SmoothCorrection, 11> activeSmooth {};
+    mutable moonphase::SmoothCorrection lastSmooth;
     std::atomic<bool> solutionPending { false };
     std::array<std::atomic<bool>, numStereoUnits> stereoManual {};
     juce::uint32 resultSequence = 0;

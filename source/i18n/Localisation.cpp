@@ -180,6 +180,7 @@ namespace moonphase::i18n
               "Выход L/R в виде картинки: вертикальная линия — моно, широкое облако — широкое стерео, горизонталь — противофаза (гасится в моно)." },
             { "Output levels: left, mid (mono sum), right.", "Уровни выхода: левый, mid (моно-сумма), правый." },
             { "v1.0", "v1.0" },
+            { "phase aligned (smooth)", "фаза выровнена плавно" },
         };
 
         static_assert (std::size (table) == (size_t) Str::Count, "Localisation table does not match Str enum");
