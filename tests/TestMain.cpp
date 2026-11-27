@@ -2625,6 +2625,229 @@ namespace
         }
     }
 
+    //==========================================================================
+    // AUDIT: neutrality, dead zone, threshold crossing, accumulation, null tests,
+    // realtime vs offline. Measurements are printed as "audit:" lines.
+    void audit (const juce::String& line) { std::cout << "  audit: " << line << std::endl; }
+
+    juce::String hexOf (float v)
+    {
+        char buf[64];
+        std::snprintf (buf, sizeof (buf), "%a", (double) v);
+        return buf;
+    }
+
+    // null test: neutral settings -> output must equal the input delayed by the latency
+    struct NullResult { float maxDiff = 0.0f; long long differing = 0; long long total = 0; };
+    NullResult nullTest (Harness& h, const Signal& in, const Signal* sc, const std::function<int()>& blocks)
+    {
+        const auto out = h.run (in, sc, blocks);
+        const int lat = h.p->getLatencySamples();
+        NullResult r;
+        for (size_t c = 0; c < out.size(); ++c)
+            for (size_t i = 0; i < out[c].size(); ++i)
+            {
+                const float e = (int) i >= lat ? in[c][i - (size_t) lat] : 0.0f;
+                const float d = std::abs (out[c][i] - e);
+                r.maxDiff = std::max (r.maxDiff, d);
+                r.differing += d != 0.0f ? 1 : 0;
+                ++r.total;
+            }
+        return r;
+    }
+
+    void testAudit()
+    {
+        section ("AUDIT: does the plugin with neutral settings really change nothing?");
+        const double sr = 48000.0;
+
+        // ---- Q3: raw parameter values at their defaults (bit patterns), this platform
+        {
+            MoonPhaseAudioProcessor p;
+            int nonExact = 0, total = 0;
+            double worst = 0.0;
+            juce::String worstName, worstHex;
+            for (auto* prm : p.getParameters())
+                if (auto* rp = dynamic_cast<juce::AudioParameterFloat*> (prm))
+                {
+                    ++total;
+                    const float raw = rp->get();
+                    const float def = rp->convertFrom0to1 (static_cast<juce::AudioProcessorParameter*> (rp)->getDefaultValue());
+                    const auto& rg = rp->getNormalisableRange();
+                    // the declared default before snapping: neutral values of our ranges
+                    const float neutral = rg.start < 0.0f && rg.end > 0.0f ? 0.0f
+                                        : (rp->getParameterID().contains ("width") ? 100.0f : def);
+                    if (rp->getParameterID().contains ("rot") || rp->getParameterID().contains ("width")
+                        || rp->getParameterID().contains ("bal") || rp->getParameterID() == "sc_delay" || rp->getParameterID() == "ta_delay")
+                    {
+                        const double res = std::abs ((double) raw - (double) neutral);
+                        if (res != 0.0) ++nonExact;
+                        if (res > worst) { worst = res; worstName = rp->getParameterID(); worstHex = hexOf (raw); }
+                    }
+                }
+            audit ("Q3 parameter residues at default: " + juce::String (nonExact) + " of the neutral-valued parameters are not exactly neutral; worst "
+                   + juce::String (worst, 12) + " (" + worstName + " = " + worstHex + ")");
+            const auto e = p.getEffectiveStereoSettings();
+            audit ("Q3 effective STEREO settings at default: " + juce::String (e.bandsNeutral() && e.delayMs == 0.0 && ! e.smooth.active() ? "exactly neutral" : "NOT neutral"));
+        }
+
+        // ---- Q2: dead zone = the smallest reachable non-zero values still reach the DSP
+        {
+            MoonPhaseAudioProcessor p;
+            auto setP = [&] (const juce::String& id, float v) { setPlainS (p, id, v); };
+            juce::String r;
+            setP (param::stereoBandRotation (2), 0.1f);  r << "rot 0.1 deg -> " << juce::String (p.getEffectiveStereoSettings().rotationDeg[2], 6);
+            setP (param::stereoBandRotation (2), 0.0f);
+            setP (param::stereoBandWidth (2), 100.1f);   r << ", width 100.1 % -> " << juce::String (p.getEffectiveStereoSettings().widthPercent[2], 6);
+            setP (param::stereoBandWidth (2), 100.0f);
+            setP (param::stereoBandBalance (2), 0.05f);  r << ", M/S 0.05 dB -> " << juce::String (p.getEffectiveStereoSettings().balanceDb[2], 6);
+            setP (param::stereoBandBalance (2), 0.0f);
+            setP (param::stereoDelay, 0.001f);           r << ", L/R 0.001 ms -> " << juce::String (p.getEffectiveStereoSettings().delayMs, 6);
+            audit ("Q2 smallest steps reach the DSP: " + r);
+            setP (param::stereoDelay, 0.0f);
+            setP (param::stereoBandRotation (2), 0.1f);
+            juce::String am;
+            for (float a : { 1.0f, 0.9f, 0.5f })
+            {
+                setP (param::stereoAmount, a);
+                am << " AMOUNT " << juce::String (a, 1) << " % x 0.1 deg -> " << juce::String (p.getEffectiveStereoSettings().rotationDeg[2], 6) << ";";
+            }
+            audit ("Q2 dead zone only below the parameter resolution:" + am);
+        }
+
+        // ---- Q1 / Q4: automation sweeping band 3 rotation through 0 (-1.0 .. +1.0 deg in 0.1 steps)
+        {
+            const int n = 6 * 48000;
+            auto c = makeNoise (1, n, 0.3f, 131);
+            auto side = makeNoise (2, n, 0.1f, 132);
+            Signal in { c[0], c[0] };
+            for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < n; ++i) in[(size_t) ch][(size_t) i] += side[(size_t) ch][(size_t) i];
+            auto sine = makeSine (2, n, sr, 90.0, 0.5f);
+            for (auto& ch : sine) for (int i = 0; i < 480; ++i) ch[(size_t) i] *= (float) i / 480.0f;
+
+            auto sweep = [&] (Harness& h) { return [&h] (int pos)
+            {
+                const double t = pos / 48000.0;                         // 1..5 s: -1.0 -> +1.0 deg
+                const double deg = juce::jlimit (-1.0, 1.0, -1.0 + 0.5 * (t - 1.0));
+                setPlainS (*h.p, param::stereoBandRotation (2), (float) deg);
+            }; };
+
+            Harness hn (sr, 512, false, false, true);
+            const auto outN = hn.run (in, nullptr, fixedBlocks (512), sweep (hn));
+            const auto db = windowDb (outN, 480);
+            const double med = medianOf (db);
+            double lowest = 1e9, highest = -1e9;
+            for (size_t k = 100; k < db.size(); ++k) { lowest = std::min (lowest, db[k]); highest = std::max (highest, db[k]); }
+
+            Harness hs (sr, 512, false, false, true);
+            const auto outS = hs.run (sine, nullptr, fixedBlocks (512), sweep (hs));
+            Signal mS { std::vector<float> (outS[0].begin() + 4096, outS[0].end()) };
+            const float step = maxStep (mS), natural = maxStep (Signal { std::vector<float> (sine[0].begin() + 4096, sine[0].end()) });
+
+            // where the output is exactly the delayed input (neutral) during the sweep
+            const int lat = hn.p->getLatencySamples();
+            long long exact = 0, inZero = 0;
+            for (int i = 2 * 48000; i < 4 * 48000; ++i)
+            {
+                const bool same = outN[0][(size_t) i] == in[0][(size_t) (i - lat)];
+                exact += same ? 1 : 0;
+            }
+            (void) inZero;
+            audit ("Q1/Q4 sweep -1..+1 deg through 0: level 10 ms windows " + juce::String (lowest - med, 2) + " .. +" + juce::String (highest - med, 2)
+                   + " dB vs median; max step " + juce::String (step / natural, 2) + "x a clean 90 Hz sine; samples equal to the input in 2..4 s: "
+                   + juce::String (100.0 * exact / (2.0 * 48000.0), 1) + " %");
+        }
+
+        // ---- Q5: smallest non-zero setting in every band: what changes, and by how much
+        {
+            StereoSettings tiny;
+            for (auto& r : tiny.rotationDeg) r = 0.1;
+            double worstGain = 0.0, worstRel = 0.0;
+            juce::String delays;
+            for (double f : { 30.0, 100.0, 1000.0, 10000.0 })
+            {
+                auto x = makeSine (1, 96000, sr, f, 0.5f);
+                x.push_back (x[0]);
+                const auto y = correct (x, sr, tiny);
+                double lagL, gL, lagR, gR;
+                measurePhaseGain (x[0], y[0], 0, f, sr, lagL, gL);
+                measurePhaseGain (x[1], y[1], 0, f, sr, lagR, gR);
+                worstGain = std::max ({ worstGain, std::abs (gL), std::abs (gR) });
+                worstRel = std::max (worstRel, std::abs ((lagL - lagR) - 0.1));
+                delays << " " << juce::String (f, 0) << " Hz: " << juce::String (0.5 * (lagL + lagR) / 360.0 / f * 1000.0, 3) << " ms;";
+            }
+            audit ("Q5 every band at 0.1 deg: magnitude " + juce::String (worstGain, 4) + " dB, L/R angle error " + juce::String (worstRel, 4)
+                   + " deg; common (L = R) delay of the band path:" + delays);
+        }
+
+        // ---- Q6: null tests, everything on, neutral settings
+        {
+            const int n = 10 * 48000;
+            std::vector<float> clicks ((size_t) n, 0.0f);
+            for (int i = 1000; i < n; i += 4801) { clicks[(size_t) i] = 0.9f; clicks[(size_t) i + 1] = -0.7f; }
+            auto noise = makeNoise (2, n, 0.5f, 141);           // fully different L / R (pure side content)
+            Signal stereo { noise[0], noise[1] }, transients { clicks, clicks };
+            for (int i = 0; i < n; ++i) transients[1][(size_t) i] = -clicks[(size_t) i];   // opposite polarity on R
+            const auto scSig = makeNoise (2, n, 0.5f, 142);
+
+            juce::String r;
+            long long worstDiffering = 0;
+            float worstMax = 0.0f;
+            for (double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
+                for (auto blocks : { 0, 1, 2 })
+                    for (const Signal* sig : { &stereo, &transients })
+                    {
+                        Harness h (rate, 512, true, true, true);
+                        const auto res = nullTest (h, *sig, &scSig, blocks == 0 ? fixedBlocks (512) : blocks == 1 ? fixedBlocks (37) : randomBlocks (3000, 143));
+                        worstMax = std::max (worstMax, res.maxDiff);
+                        worstDiffering += res.differing;
+                    }
+            audit ("Q6 null test (TA + STEREO on, neutral; 44.1-192 kHz; blocks 512 / 37 / random 1..3000; stereo noise + polarity clicks): max |out - in| = "
+                   + hexOf (worstMax) + ", differing samples " + juce::String (worstDiffering));
+            check (worstMax == 0.0f, "null test: bit-identical to the delayed input");
+
+            // long fragment: 3 minutes
+            const int longN = 180 * 48000;
+            const auto longSig = makeNoise (2, longN, 0.5f, 144);
+            Harness hl (48000.0, 1024, false, true, true);
+            const auto lr = nullTest (hl, longSig, nullptr, randomBlocks (2048, 145));
+            audit ("Q6 null test 3 min stereo noise: max |out - in| = " + hexOf (lr.maxDiff) + " over " + juce::String (lr.total) + " samples");
+            check (lr.maxDiff == 0.0f, "null test 3 min: bit-identical");
+
+            // FOLLOW on (by design not neutral: it rotates on kick hits)
+            Harness hf (48000.0, 512, true, true, true);
+            hf.set (param::trackAlignFollow, true);
+            hf.p->prepareToPlay (48000.0, 512);
+            const auto fr = nullTest (hf, stereo, &scSig, fixedBlocks (512));
+            audit ("Q6 FOLLOW on (changes the phase by design on detected hits): max |out - in| = " + juce::String (fr.maxDiff, 6));
+        }
+
+        // ---- realtime vs offline: strong corrections, different block sizes must give the same output
+        {
+            const int n = 6 * 48000;
+            const auto in = makeNoise (2, n, 0.4f, 151);
+            const auto sc = makeNoise (2, n, 0.4f, 152);
+            auto render = [&] (const std::function<int()>& blocks)
+            {
+                Harness h (48000.0, 4096, true, true, true);
+                setStrongCorrection (*h.p);
+                return h.run (in, &sc, blocks);
+            };
+            const auto ref = render (fixedBlocks (512));
+            float worst = 0.0f;
+            juce::String r;
+            for (int mode = 0; mode < 3; ++mode)
+            {
+                const auto o = render (mode == 0 ? fixedBlocks (64) : mode == 1 ? fixedBlocks (4096) : randomBlocks (4096, 153));
+                float d = 0.0f;
+                for (size_t c = 0; c < 2; ++c) for (size_t i = 0; i < o[c].size(); ++i) d = std::max (d, std::abs (o[c][i] - ref[c][i]));
+                worst = std::max (worst, d);
+                r << (mode == 0 ? " 64: " : mode == 1 ? " 4096: " : " random: ") << hexOf (d);
+            }
+            audit ("realtime (512) vs other block sizes / offline-like large blocks, strong correction, max |diff|:" + r);
+        }
+    }
+
     void testAB()
     {
         section ("A/B settings");
@@ -2668,6 +2891,7 @@ int main (int argc, char** argv)
 
     testDiagnostics();
     testNeutralResidue();
+    testAudit();
     testLayouts();
     testLatency();
     testAlignment();
