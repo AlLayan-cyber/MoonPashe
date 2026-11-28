@@ -109,10 +109,20 @@ target_include_directories(MoonPhaseTrain PRIVATE source)
 target_compile_definitions(MoonPhaseTrain PRIVATE ${MOONPHASE_DEFINITIONS})
 target_link_libraries(MoonPhaseTrain PRIVATE juce::juce_core juce::juce_dsp juce::juce_gui_basics PUBLIC juce::juce_recommended_config_flags)
 
+# ------------------------------------------------------------------ DSP research (offline measurements)
+juce_add_console_app(MoonPhaseResearch PRODUCT_NAME "MoonPhaseResearch")
+target_sources(MoonPhaseResearch PRIVATE AI_COLLABORATION/EXPERIMENTS/EXP-001_dsp-neutrality/ResearchMain.cpp
+    source/dsp/StereoCorrector.cpp source/analysis/StereoOptimizer.cpp source/analysis/StereoAnalyzer.cpp
+    source/analysis/PhaseFit.cpp source/ai/BandAdvisor.cpp)
+target_include_directories(MoonPhaseResearch PRIVATE source AI_COLLABORATION/EXPERIMENTS/EXP-001_dsp-neutrality)
+target_compile_definitions(MoonPhaseResearch PRIVATE ${MOONPHASE_DEFINITIONS})
+target_link_libraries(MoonPhaseResearch PRIVATE juce::juce_core juce::juce_dsp juce::juce_audio_basics juce::juce_gui_basics PUBLIC juce::juce_recommended_config_flags)
+
 if (MSVC)
     target_compile_options(MoonPhase PRIVATE /utf-8)
     target_compile_options(MoonPhaseTests PRIVATE /utf-8)
     target_compile_options(MoonPhaseTrain PRIVATE /utf-8)
+    target_compile_options(MoonPhaseResearch PRIVATE /utf-8)
 endif()
 
 enable_testing()

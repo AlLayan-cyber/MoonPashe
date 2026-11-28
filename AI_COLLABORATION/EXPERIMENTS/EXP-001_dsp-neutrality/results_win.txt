@@ -1,0 +1,54 @@
+R: === A. FractionalDelayLine ===
+R: A0 prototype (original table) vs production FractionalDelayLine at 37.25 samples: max |diff| = 0x0.0000000000000p+0
+R: A1 original table, phase 0: 62 of 63 side taps are not exactly 0 (largest 0x1.9ee5e40000000p-54 = sin(pi*u)/(pi*u) at integer u, computed in double, stored as float). Solution A changes phases 1..1023 by max 0x0.0000000000000p+0
+R: A2 original, integer delay 32, noise: differing samples where the expected value is exactly 0: 31, tiny (<1e-6): 0, other: 0; max |diff| 0x1.4acfc60000000p-54
+R: A2 original, integer delay 32, clicks: differing samples where the expected value is exactly 0: 620, tiny (<1e-6): 0, other: 0; max |diff| 0x1.cbfb860000000p-54
+R: A3 integer delays 32/33/100/977 on noise, impulse, sine, silence, 1e-30 values - original: differing samples 500
+R: A3 integer delays 32/33/100/977 on noise, impulse, sine, silence, 1e-30 values - A (exact table): differing samples 0
+R: A3 integer delays 32/33/100/977 on noise, impulse, sine, silence, 1e-30 values - B (direct read): differing samples 0
+R: A3 integer delays 32/33/100/977 on noise, impulse, sine, silence, 1e-30 values - A+B: differing samples 0
+R: A4 fraction 0.001: error vs exact band-limited delay original -135.2 dB, A -135.2 dB, B -135.2 dB, A+B -135.2 dB; max |A - original| 0x0.0000000000000p+0, max |B - original| 0x0.0000000000000p+0
+R: A4 fraction 0.010: error vs exact band-limited delay original -119.6 dB, A -119.6 dB, B -119.6 dB, A+B -119.6 dB; max |A - original| 0x0.0000000000000p+0, max |B - original| 0x0.0000000000000p+0
+R: A4 fraction 0.100: error vs exact band-limited delay original -101.1 dB, A -101.1 dB, B -101.1 dB, A+B -101.1 dB; max |A - original| 0x0.0000000000000p+0, max |B - original| 0x0.0000000000000p+0
+R: A4 fraction 0.500: error vs exact band-limited delay original -92.0 dB, A -92.0 dB, B -92.0 dB, A+B -92.0 dB; max |A - original| 0x0.0000000000000p+0, max |B - original| 0x0.0000000000000p+0
+R: A4 fraction 0.990: error vs exact band-limited delay original -119.7 dB, A -119.7 dB, B -119.7 dB, A+B -119.7 dB; max |A - original| 0x0.0000000000000p+0, max |B - original| 0x0.0000000000000p+0
+R: A5 original max |y(d) - y(32)|: d=32-0x1.0c6f7a0b5ed8dp-20: 0.000001788; d=32-0x1.12e0be826d695p-30: 0.000000002; d=32+0x1.12e0be826d695p-30: 0.000000002; d=32+0x1.0c6f7a0b5ed8dp-20: 0.000001788; d=32+0x1.0624dd2f1a9fcp-10: 0.001751035;
+R: A5 A max |y(d) - y(32)|: d=32-0x1.0c6f7a0b5ed8dp-20: 0.000001788; d=32-0x1.12e0be826d695p-30: 0.000000002; d=32+0x1.12e0be826d695p-30: 0.000000002; d=32+0x1.0c6f7a0b5ed8dp-20: 0.000001788; d=32+0x1.0624dd2f1a9fcp-10: 0.001751035;
+R: A5 B max |y(d) - y(32)|: d=32-0x1.0c6f7a0b5ed8dp-20: 0.000001788; d=32-0x1.12e0be826d695p-30: 0.000000002; d=32+0x1.12e0be826d695p-30: 0.000000002; d=32+0x1.0c6f7a0b5ed8dp-20: 0.000001788; d=32+0x1.0624dd2f1a9fcp-10: 0.001751035;
+R: A5 A+B max |y(d) - y(32)|: d=32-0x1.0c6f7a0b5ed8dp-20: 0.000001788; d=32-0x1.12e0be826d695p-30: 0.000000002; d=32+0x1.12e0be826d695p-30: 0.000000002; d=32+0x1.0c6f7a0b5ed8dp-20: 0.000001788; d=32+0x1.0624dd2f1a9fcp-10: 0.001751035;
+R: === B. Band path transfer functions (48 kHz) ===
+R: B 3 crossover: sum of the 6 bands: 30Hz: -0.000dB/-103.4deg/gd 10.03ms; 50Hz: -0.000dB/-178.1deg/gd 10.62ms; 100Hz: 0.000dB/5.9deg/gd 8.31ms; 200Hz: 0.000dB/141.0deg/gd 4.84ms; 500Hz: 0.000dB/171.8deg/gd 2.07ms; 1000Hz: 0.000dB/-79.4deg/gd 0.94ms; 5000Hz: 0.000dB/-123.9deg/gd 0.13ms; 10000Hz: 0.000dB/100.4deg/gd 0.04ms;
+R: B 4 crossover band 3 (200-500 Hz): 30Hz: -100.167dB/-103.4deg/gd 10.03ms; 50Hz: -65.765dB/-178.1deg/gd 10.62ms; 100Hz: -27.606dB/5.9deg/gd 8.31ms; 200Hz: -6.459dB/141.0deg/gd 4.84ms; 500Hz: -6.246dB/171.8deg/gd 2.07ms; 1000Hz: -24.658dB/-79.4deg/gd 0.94ms; 5000Hz: -81.261dB/-123.9deg/gd 0.13ms; 10000Hz: -109.596dB/100.4deg/gd 0.04ms;
+R: B 5a Hilbert out0 (the path used at angle 0): 30Hz: 0.000dB/7.8deg/gd 14.36ms; 50Hz: 0.000dB/-73.7deg/gd 9.09ms; 100Hz: -0.000dB/170.2deg/gd 4.74ms; 200Hz: 0.000dB/50.4deg/gd 2.42ms; 500Hz: 0.000dB/-110.8deg/gd 0.98ms; 1000Hz: -0.000dB/126.0deg/gd 0.50ms; 5000Hz: -0.000dB/-167.1deg/gd 0.11ms; 10000Hz: 0.000dB/47.3deg/gd 0.07ms;
+R: B 5b Hilbert out1: 30Hz: 0.000dB/-82.1deg/gd 14.37ms; 50Hz: 0.000dB/-163.7deg/gd 9.09ms; 100Hz: -0.000dB/80.2deg/gd 4.74ms; 200Hz: -0.000dB/-39.6deg/gd 2.42ms; 500Hz: 0.000dB/159.2deg/gd 0.98ms; 1000Hz: -0.000dB/36.0deg/gd 0.50ms; 5000Hz: -0.000dB/102.9deg/gd 0.11ms; 10000Hz: 0.000dB/-42.7deg/gd 0.07ms;
+R: B 6 sum of bands through out0 (angle 0): 30Hz: -0.000dB/-95.5deg/gd 24.40ms; 50Hz: -0.000dB/108.2deg/gd 19.70ms; 100Hz: 0.000dB/176.1deg/gd 13.05ms; 200Hz: 0.000dB/-168.6deg/gd 7.27ms; 500Hz: 0.000dB/61.0deg/gd 3.06ms; 1000Hz: 0.000dB/46.6deg/gd 1.43ms; 5000Hz: -0.000dB/69.0deg/gd 0.24ms; 10000Hz: 0.000dB/147.7deg/gd 0.11ms;
+R: B 7 all bands 0.1 deg, L: 30Hz: 0.000dB/-95.6deg/gd 24.40ms; 50Hz: -0.000dB/108.2deg/gd 19.70ms; 100Hz: 0.000dB/176.1deg/gd 13.05ms; 200Hz: 0.000dB/-168.6deg/gd 7.27ms; 500Hz: 0.000dB/60.9deg/gd 3.06ms; 1000Hz: -0.000dB/46.6deg/gd 1.43ms; 5000Hz: 0.000dB/68.9deg/gd 0.24ms; 10000Hz: 0.000dB/147.6deg/gd 0.11ms;
+R: B 7 L/R relative phase (R vs L), expected 0.1 deg: 30Hz: 0.1000deg; 100Hz: 0.1000deg; 1000Hz: 0.1000deg; 10000Hz: 0.1000deg;
+R: B product check: |H6 - H5a*H3| max over 20 Hz..20 kHz = 0x1.b9241aad213ddp-44 (the band path at angle 0 is exactly out0 x crossover all-pass)
+R: B 8 production StereoCorrector, all bands 0.1 deg, L (float): 30Hz: 0.000dB/-95.6deg/gd 24.40ms; 50Hz: -0.000dB/108.2deg/gd 19.70ms; 100Hz: 0.000dB/176.1deg/gd 13.05ms; 200Hz: 0.000dB/-168.6deg/gd 7.27ms; 500Hz: 0.000dB/60.9deg/gd 3.06ms; 1000Hz: -0.000dB/46.6deg/gd 1.43ms; 5000Hz: 0.000dB/68.9deg/gd 0.24ms; 10000Hz: 0.000dB/147.6deg/gd 0.11ms;
+R: B 8 production StereoCorrector exactly neutral: impulse -> [0] = 1.000000000, max |other samples| = 0x1.9ee5e40000000p-54
+R: B minimum group delay of the band path at angle 0 over 20 Hz..20 kHz: 0.0896 ms (> 0: phase strictly decreasing)
+R: === C. Transition x <-> band path (AP) ===
+R: C broadband correlation of x and AP(x) (what the current law sees on noise): rho = 0.003
+R: C mid-fade level, worst over 20 Hz..20 kHz: linear -40.39 dB (at 403 Hz, where psi ~ 180 deg), equal power -37.38 dB, current law on noise -37.39 dB, current law on a pure sine -31.36 dB (gain limit 2x)
+R: C fade length does not change the depth of the mid-fade notch, only how long it lasts (the gains at the mid point are the same); notch duration ~ 30 % of the fade for > 3 dB
+R: === D. Alternative rotators ===
+R: D1 difference IIR structure (x + A(Rot-I)B x), band 4 at 30 deg: identity at 0 = yes (exactly the input), but phase at the band centre -5.9 deg (wanted 30) and magnitude error up to 2.70 dB - the IIR band/quadrature filters are not zero-phase
+R: D2 any causal stable all-pass has positive group delay at every frequency (each pole pair adds positive group delay), so its phase is strictly decreasing: a rotation that is +theta inside one band and 0 outside (rise then fall) cannot be realised per channel without extra delay. A relative L/R bump IS possible (phiL - phiR), but the common part (phiL + phiR)/2 is then strictly decreasing too: some common phase is unavoidable.
+R: D3 linear-phase FIR rotator, 2049 taps (latency 21.3 ms): neutral = pure delay exactly, worst angle error at band centres 1.83 deg, magnitude error with one band at 30 deg up to 0.47 dB, pre-ringing energy (90 deg, band 2) -25.3 dB; angles at the 6 band centres: 28.17 29.76 30.00 30.00 30.00 30.00
+R: D3 linear-phase FIR rotator, 4097 taps (latency 42.7 ms): neutral = pure delay exactly, worst angle error at band centres 0.00 deg, magnitude error with one band at 30 deg up to 0.30 dB, pre-ringing energy (90 deg, band 2) -24.7 dB; angles at the 6 band centres: 30.00 30.00 30.00 30.00 30.00 30.00
+R: D3 linear-phase FIR rotator, 8193 taps (latency 85.3 ms): neutral = pure delay exactly, worst angle error at band centres 0.00 deg, magnitude error with one band at 30 deg up to 0.30 dB, pre-ringing energy (90 deg, band 2) -24.4 dB; angles at the 6 band centres: 30.00 30.00 30.00 30.00 30.00 30.00
+R: D3 linear-phase FIR rotator, 16385 taps (latency 170.7 ms): neutral = pure delay exactly, worst angle error at band centres 0.00 deg, magnitude error with one band at 30 deg up to 0.30 dB, pre-ringing energy (90 deg, band 2) -24.2 dB; angles at the 6 band centres: 30.00 30.00 30.00 30.00 30.00 30.00
+R: D3 cost: 6 bands x 2 filters x 2 channels = 24 FIRs of N taps; with uniformly partitioned FFT convolution (512-sample blocks) roughly 24 x (2 FFTs of 1024 + N/512 complex MACs per bin) per block
+R: === E. Delay transitions ===
+R: E A crossfade, change 0.1 ms: mid-fade comb, first notch at 5000 Hz, depth (linear) -65.9 dB; notches every 10000 Hz; duration = fade length (20 ms), depth independent of the fade length
+R: E A crossfade, change 1.0 ms: mid-fade comb, first notch at 500 Hz, depth (linear) -58.6 dB; notches every 1000 Hz; duration = fade length (20 ms), depth independent of the fade length
+R: E A crossfade, change 4.3 ms: mid-fade comb, first notch at 116 Hz, depth (linear) -77.1 dB; notches every 233 Hz; duration = fade length (20 ms), depth independent of the fade length
+R: E historyCorrelation() (FractionalDelayLine.h): reads the history with std::lround(from.delay) / std::lround(to.delay) (rounded, not fractional), over the last 480 samples, once at the start of the fade; the value is then fixed for the whole fade.
+R: E B moving head, change 1.0 ms over 20 ms: pitch -84.5 cents (theory), 440 Hz measured as 418.00 Hz; no comb
+R: E B moving head, change 1.0 ms over 100 ms: pitch -17.2 cents (theory), 440 Hz measured as 435.60 Hz; no comb
+R: E B moving head, change 1.0 ms over 300 ms: pitch -5.8 cents (theory), 440 Hz measured as 438.53 Hz; no comb
+R: E B moving head, change 4.3 ms over 20 ms: pitch -337.1 cents (theory), 440 Hz measured as 345.40 Hz; no comb
+R: E B moving head, change 4.3 ms over 100 ms: pitch -72.9 cents (theory), 440 Hz measured as 421.08 Hz; no comb
+R: E B moving head, change 4.3 ms over 300 ms: pitch -24.6 cents (theory), 440 Hz measured as 433.69 Hz; no comb
+R: E C hybrid: continuous automation and manual moves = moving head with a rate limit (e.g. <= 0.3 % = 5 cents), discrete jumps (A/B, APPLY, large steps) = crossfade but only where the comb is acceptable, or fade out / fade in through silence-free double length
