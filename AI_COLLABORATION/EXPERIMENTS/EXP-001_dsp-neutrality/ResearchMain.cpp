@@ -153,6 +153,51 @@ namespace
             }
         }
 
+        // A6 (review R-001): fractions inside (0, 1/1024) and (1023/1024, 1), where rows 0 and 1024
+        // of the table are used with t > 0 -> the rows changed by solution A are actually read there
+        {
+            Csv csv (outDir + "/A6_boundary_fractions.csv");
+            csv.row ("delay", "maxdiff_A_vs_orig", "maxdiff_B_vs_orig", "maxdiff_AB_vs_orig", "err_orig_dB", "err_A_dB", "err_B_dB");
+            auto sig = [] (double t) { double v = 0; for (int k = 1; k <= 12; ++k) v += 0.04 * std::sin (2 * pi * (k * 1531.0) / 48000.0 * t + k); return v; };
+            const auto nz = noise (24000, 6);
+            double worstA = 0, worstB = 0;
+            for (double base : { 40.0, 41.0 })
+                for (double eps : { 1e-12, 1e-9, 1e-6, 1e-4, 5e-4, 9.7e-4 })
+                    for (int side = 0; side < 2; ++side)
+                    {
+                        const double d = side == 0 ? base + eps : base - eps;       // just above / just below an integer
+                        double diff[3] = {}, err[3] = {}, ref2 = 0;
+                        // noise: bit-level comparison against the original
+                        {
+                            FdlProto o (false, false), a (true, false), b (false, true), ab (true, true);
+                            o.prepare (100); a.prepare (100); b.prepare (100); ab.prepare (100);
+                            for (size_t i = 0; i < nz.size(); ++i)
+                            {
+                                const float yo = o.processSample (nz[i], d);
+                                diff[0] = std::max (diff[0], (double) std::abs (a.processSample (nz[i], d) - yo));
+                                diff[1] = std::max (diff[1], (double) std::abs (b.processSample (nz[i], d) - yo));
+                                diff[2] = std::max (diff[2], (double) std::abs (ab.processSample (nz[i], d) - yo));
+                            }
+                        }
+                        // band-limited signal: accuracy against the exact delay
+                        for (int v = 0; v < 3; ++v)
+                        {
+                            FdlProto pr (v == 1, v == 2); pr.prepare (100);
+                            double e2 = 0;
+                            for (int i = 0; i < 24000; ++i)
+                            {
+                                const float y = pr.processSample ((float) sig (i), d);
+                                if (i > 200) { const double r = sig (i - d); e2 += (y - r) * (y - r); if (v == 0) ref2 += r * r; }
+                            }
+                            err[v] = 10 * std::log10 (e2 / ref2);
+                        }
+                        worstA = std::max (worstA, diff[0]); worstB = std::max (worstB, diff[1]);
+                        csv.row (d, diff[0], diff[1], diff[2], err[0], err[1], err[2]);
+                    }
+            R ("A6 (R-001) fractions in (0, 1/1024) and (1023/1024, 1), delays 40/41 +- 1e-12..9.7e-4, noise: max |A - original| = " + hexf (worstA)
+               + ", max |B - original| = " + hexf (worstB) + " (details and accuracy per delay: A6_boundary_fractions.csv)");
+        }
+
         // A5: continuity across the integer boundary (no jump, no dead zone)
         {
             const auto x = noise (20000, 5);
@@ -330,8 +375,40 @@ namespace
         const auto fs = logFreqs (20, 20000, 300);
         // mid-fade level for each law: linear (0.5/0.5), equal power (0.707/0.707), current law with broadband rho
         // current law: k = 1/sqrt(a^2+b^2+2ab*rho); for a full-band signal rho = Re(mean of H) (measured below)
-        double rhoNoise = 0.0;
-        { std::vector<cd> H; for (double f : logFreqs (20, 20000, 2000)) H.push_back (dtft (h, f, sr)); double s = 0; for (auto& v : H) s += v.real(); rhoNoise = s / H.size(); }
+        // v1 (kept for comparison, WRONG weighting per R-002): mean of Re H over a LOG frequency grid
+        double rhoLogGrid = 0.0;
+        { std::vector<cd> H; for (double f : logFreqs (20, 20000, 2000)) H.push_back (dtft (h, f, sr)); double s = 0; for (auto& v : H) s += v.real(); rhoLogGrid = s / H.size(); }
+        // v2 (R-002): white noise has a flat PSD over LINEAR frequency 0..fs/2. For y = h * x and white x,
+        // E[x y] = h[0] sigma^2 and E[y^2] = sigma^2 sum h^2 = sigma^2 (all-pass), so rho = h[0]
+        // = (1/pi) integral_0^pi Re H(e^jw) dw. Three independent estimates:
+        const double rhoH0 = h[0];
+        double rhoLinear = 0.0;
+        {
+            std::vector<cd> F ((size_t) n);
+            for (int i = 0; i < n; ++i) F[(size_t) i] = h[(size_t) i];
+            fft (F);
+            double s = 0; for (int k = 0; k < n; ++k) s += F[(size_t) k].real();   // mean over the whole unit circle = mean over 0..pi (Re H is even)
+            rhoLinear = s / n;
+        }
+        double rhoTime = 0.0;
+        {
+            // seeded white noise (uniform, seed 7), 2^20 samples through the same path, first 2^17 skipped (settling)
+            std::mt19937 rng (7); std::uniform_real_distribution<double> u (-1.0, 1.0);
+            Crossover6 x; std::array<double, 6> b {}; std::array<HilbertPair, 6> hp;
+            double sxy = 0, sxx = 0, syy = 0;
+            for (int i = 0; i < (1 << 20); ++i)
+            {
+                const double in = u (rng);
+                x.process (xd, in, b);
+                double y = 0; for (int k = 0; k < 6; ++k) { double a, q; hp[(size_t) k].process (hd, b[(size_t) k], a, q); y += a; }
+                if (i >= (1 << 17)) { sxy += in * y; sxx += in * in; syy += y * y; }
+            }
+            rhoTime = sxy / std::sqrt (sxx * syy);
+        }
+        const double rhoNoise = rhoTime;
+        R ("C (R-002) correlation of white noise x and band-path output AP(x): v1 log-grid mean of Re H (wrong weighting) = " + fmt (rhoLogGrid, 4)
+           + "; v2: h[0] = " + fmt (rhoH0, 6) + ", linear-frequency mean of Re H (FFT, 2^17 bins) = " + fmt (rhoLinear, 6)
+           + ", time-domain correlation on seeded white noise (2^20 samples, uniform PSD) = " + fmt (rhoTime, 6));
         Csv csv (outDir + "/C_midfade.csv");
         csv.row ("f_Hz", "psi_deg", "linear_dB", "equal_power_dB", "current_noise_rho_dB", "current_sine_rho_dB");
         std::vector<double> lin, eqp, cur, curS;
@@ -352,7 +429,7 @@ namespace
             if (l < worstLin) { worstLin = l; fWorst = f; }
             worstEq = std::min (worstEq, e); worstCur = std::min (worstCur, c); worstCurS = std::min (worstCurS, cs);
         }
-        R ("C broadband correlation of x and AP(x) (what the current law sees on noise): rho = " + fmt (rhoNoise, 3));
+        R ("C mid-fade 'current law on noise' below uses the v2 time-domain rho = " + fmt (rhoNoise, 6));
         R ("C mid-fade level, worst over 20 Hz..20 kHz: linear " + fmt (worstLin, 2) + " dB (at " + fmt (fWorst, 0) + " Hz, where psi ~ 180 deg), equal power "
            + fmt (worstEq, 2) + " dB, current law on noise " + fmt (worstCur, 2) + " dB, current law on a pure sine " + fmt (worstCurS, 2) + " dB (gain limit 2x)");
         R ("C fade length does not change the depth of the mid-fade notch, only how long it lasts (the gains at the mid point are the same); notch duration ~ 30 % of the fade for > 3 dB");
@@ -488,55 +565,135 @@ namespace
     {
         R ("=== E. Delay transitions ===");
         const double sr = 48000.0;
-        // A (current): two heads, crossfade. Mid-fade response |a + b e^{-j w dd}|: a comb with notches at f = (2k+1)/(2 dd)
+
+        // ---- A (current): production law of FractionalDelayLine::process during a fade:
+        //   t = fadePos / fadeLength (linear), ga = cos(pi t / 2), gb = sin(pi t / 2),
+        //   k = 1 / sqrt(max(0.25, ga^2 + gb^2 + 2 ga gb rho)), rho = historyCorrelation() fixed for the fade.
+        //   Two readings x(t - d1), x(t - d2): instantaneous response k (ga + gb e^{-j w dd}).
+        //   Exact zeros only at t = 0.5 (ga = gb) and f_m = (2m + 1) / (2 dd); at other instants the
+        //   minimum is k |ga - gb| > 0. White noise: rho = 0 for dd >= 1 sample -> k = 1 (equal power).
+        Csv csvA (outDir + "/E_A_notches.csv");
+        csvA.row ("dd_ms", "first_notch_Hz", "notch_spacing_Hz", "instant_depth_at_t", "t", "level_dB");
         for (double ddMs : { 0.1, 1.0, 4.3 })
         {
             const double dd = ddMs * 0.001;
-            double worst = 0, fw = 0;
-            for (double f : logFreqs (20, 20000, 3000))
+            const double f1 = 1.0 / (2.0 * dd);
+            std::string over;
+            for (double t : { 0.3, 0.4, 0.45, 0.49, 0.5 })
             {
-                const double v = db (std::abs (0.5 + 0.5 * std::polar (1.0, -2 * pi * f * dd)));
-                if (v < worst) { worst = v; fw = f; }
+                const double ga = std::cos (pi * t / 2), gb = std::sin (pi * t / 2);
+                const double k = 1.0;   // white noise, rho = 0
+                const double lev = db (k * std::abs (ga - gb));
+                csvA.row (ddMs, f1, 1.0 / dd, "", t, lev);
+                over += " t=" + fmt (t, 2) + ": " + (std::isinf (lev) || lev < -300 ? std::string ("-inf") : fmt (lev, 1)) + " dB;";
             }
-            R ("E A crossfade, change " + fmt (ddMs, 1) + " ms: mid-fade comb, first notch at " + fmt (1.0 / (2 * dd), 0) + " Hz, depth (linear) " + fmt (worst, 1)
-               + " dB; notches every " + fmt (1.0 / dd, 0) + " Hz; duration = fade length (20 ms), depth independent of the fade length");
+            R ("E A (R-003) crossfade, production law, white noise (rho = 0, k = 1), change " + fmt (ddMs, 1) + " ms: notches exactly at f = (2m+1)/(2 dd) = "
+               + fmt (f1, 2) + " Hz, " + fmt (3 * f1, 2) + " Hz, ... (spacing " + fmt (1 / dd, 2) + " Hz); level at a notch frequency over the fade:" + over);
         }
-        // historyCorrelation: code facts
+
+        // measured with the production FractionalDelayLine: a sine exactly at the first notch, through a 20 ms fade
+        Csv csvM (outDir + "/E_A_measured.csv");
+        csvM.row ("dd_ms", "f_Hz", "signal", "min_level_dB_one_period_windows", "rho_used");
+        for (double ddMs : { 1.0, 4.3 })
+        {
+            const double dd = ddMs * 0.001, f1 = 1.0 / (2.0 * dd);
+            const int fade = 960, n = 48000;
+            const double d1 = 64.0, d2 = 64.0 + dd * sr;
+            // sine at the notch: what the production rho does (sine -> rho = cos(w dd) = -1 at the notch)
+            {
+                FractionalDelayLine fdl; fdl.prepare (1, 2000, fade); fdl.setImmediate (d1, 1.0f);
+                std::vector<float> x ((size_t) n);
+                for (int i = 0; i < n; ++i) x[(size_t) i] = (float) (0.5 * std::sin (2 * pi * f1 * i / sr));
+                std::vector<float> y = x;
+                const int switchAt = 24000;
+                float* p[] = { y.data() };
+                { juce::AudioBuffer<float> b (p, 1, switchAt); fdl.process (b, 1, switchAt); }
+                fdl.setTarget (d2, 1.0f);
+                { float* p2[] = { y.data() + switchAt }; juce::AudioBuffer<float> b (p2, 1, n - switchAt); fdl.process (b, 1, n - switchAt); }
+                const int per = (int) std::lround (sr / f1);
+                double ref = 0; for (int i = 20000; i < 20000 + per; ++i) ref += (double) y[(size_t) i] * y[(size_t) i];
+                double worst = 0;
+                for (int s0 = switchAt - per; s0 < switchAt + fade + per; s0 += per / 8)
+                {
+                    double e = 0; for (int i = s0; i < s0 + per; ++i) e += (double) y[(size_t) i] * y[(size_t) i];
+                    worst = std::min (worst, 10 * std::log10 (e / ref));
+                }
+                csvM.row (ddMs, f1, "sine at first notch", worst, "historyCorrelation");
+                R ("E A (R-003) measured, production FractionalDelayLine, sine exactly at the first notch " + fmt (f1, 2) + " Hz, change " + fmt (ddMs, 1)
+                   + " ms, 20 ms fade: lowest one-period level " + fmt (worst, 2) + " dB (rho from historyCorrelation, gain limit 2x)");
+            }
+            // white noise: power EXACTLY at the notch frequency (DTFT of a Hann-windowed segment, no FFT-bin
+            // snapping), 10 ms window centred on the mid-fade vs the same window 50 ms before, mean over 40 seeds
+            {
+                const int win = 480;
+                double pBefore = 0, pMid = 0;
+                for (unsigned seed = 0; seed < 40; ++seed)
+                {
+                    FractionalDelayLine fdl; fdl.prepare (1, 2000, fade); fdl.setImmediate (d1, 1.0f);
+                    auto x = noise (n, 100 + seed);
+                    std::vector<float> y = x;
+                    const int switchAt = 24000;
+                    { float* p[] = { y.data() }; juce::AudioBuffer<float> b (p, 1, switchAt); fdl.process (b, 1, switchAt); }
+                    fdl.setTarget (d2, 1.0f);
+                    { float* p2[] = { y.data() + switchAt }; juce::AudioBuffer<float> b (p2, 1, n - switchAt); fdl.process (b, 1, n - switchAt); }
+                    auto powerAt = [&] (int start)
+                    {
+                        cd s0 (0, 0);
+                        for (int i = 0; i < win; ++i)
+                            s0 += (double) y[(size_t) (start + i)] * (0.5 - 0.5 * std::cos (2 * pi * (i + 0.5) / win)) * std::polar (1.0, -2 * pi * f1 * i / sr);
+                        return std::norm (s0);
+                    };
+                    pBefore += powerAt (switchAt - 2400 - win);
+                    pMid += powerAt (switchAt + fade / 2 - win / 2);
+                }
+                const double depth = 10 * std::log10 (pMid / pBefore);
+                csvM.row (ddMs, f1, "white noise, power exactly at the notch, 10 ms Hann window at mid-fade, 40 seeds", depth, "historyCorrelation");
+                R ("E A (R-003) measured, white noise, power exactly at the first notch " + fmt (f1, 2) + " Hz (DTFT, 10 ms Hann window centred on the mid-fade, 40 seeds): "
+                   + fmt (depth, 1) + " dB vs 50 ms before the fade; the window averages over the time-varying gains, so this is the audible-scale depth, not the instantaneous one");
+            }
+        }
         R ("E historyCorrelation() (FractionalDelayLine.h): reads the history with std::lround(from.delay) / std::lround(to.delay) (rounded, not fractional), "
            "over the last 480 samples, once at the start of the fade; the value is then fixed for the whole fade.");
-        // B: moving read head: pitch ratio 1 - d(delay)/dt; measured on a sine with the prototype interpolator
-        for (double ddMs : { 1.0, 4.3 })
-            for (double T : { 0.02, 0.1, 0.3 })
-            {
-                const double rate = ddMs * 0.001 / T;                     // seconds of delay per second
-                const double cents = 1200.0 * std::log2 (1.0 + rate);
-                // measure: sine 440 Hz through a linear glide of the delay
-                FdlProto p (true, true); p.prepare (2000);
-                const int n = (int) (sr * (T + 0.2));
-                std::vector<float> y ((size_t) n);
-                for (int i = 0; i < n; ++i)
+
+        // ---- B: one moving read head. Delay rising at r seconds per second -> f_out = f_in (1 - r),
+        //      cents = 1200 log2(1 - r); falling delay -> f_out = f_in (1 + r). (R-004: v1 used log2(1 + r))
+        Csv csvB (outDir + "/E_B_doppler.csv");
+        csvB.row ("dd_ms", "T_ms", "direction", "rate", "f_theory_Hz", "cents_theory", "f_measured_Hz", "cents_v1_formula");
+        for (int dir = 0; dir < 2; ++dir)
+            for (double ddMs : { 1.0, 4.3 })
+                for (double T : { 0.02, 0.1, 0.3 })
                 {
-                    const double t = i / sr;
-                    const double d = 64 + std::clamp ((t - 0.1) / T, 0.0, 1.0) * ddMs * 0.001 * sr;
-                    y[(size_t) i] = p.processSample ((float) std::sin (2 * pi * 440 * t), d);
+                    const double rate = ddMs * 0.001 / T;
+                    const double fTheory = 440.0 * (dir == 0 ? 1.0 - rate : 1.0 + rate);
+                    const double centsTheory = 1200.0 * std::log2 (dir == 0 ? 1.0 - rate : 1.0 + rate);
+                    const double centsV1 = -1200.0 * std::log2 (1.0 + rate);
+                    FdlProto p (true, true); p.prepare (2000);
+                    const int n = (int) (sr * (T + 0.2));
+                    std::vector<float> y ((size_t) n);
+                    for (int i = 0; i < n; ++i)
+                    {
+                        const double t = i / sr;
+                        const double g = std::clamp ((t - 0.1) / T, 0.0, 1.0);
+                        const double d = 64 + (dir == 0 ? g : 1.0 - g) * ddMs * 0.001 * sr;
+                        y[(size_t) i] = p.processSample ((float) std::sin (2 * pi * 440 * t), d);
+                    }
+                    std::vector<double> zc;
+                    for (int i = (int) (0.1 * sr) + 200; i < (int) ((0.1 + T) * sr); ++i)
+                        if (y[(size_t) i - 1] < 0 && y[(size_t) i] >= 0) zc.push_back (i - 1 + y[(size_t) i - 1] / (y[(size_t) i - 1] - y[(size_t) i]));
+                    double fm = 0; if (zc.size() > 2) fm = (zc.size() - 1) / ((zc.back() - zc.front()) / sr);
+                    csvB.row (ddMs, T * 1000, dir == 0 ? "delay rising" : "delay falling", rate, fTheory, centsTheory, fm, centsV1);
+                    R ("E B (R-004) moving head, delay " + std::string (dir == 0 ? "rising" : "falling") + " " + fmt (ddMs, 1) + " ms over " + fmt (T * 1000, 0)
+                       + " ms: theory " + fmt (fTheory, 2) + " Hz (" + fmt (centsTheory, 1) + " cents), measured " + fmt (fm, 2) + " Hz"
+                       + (dir == 0 ? "; v1 formula gave " + fmt (centsV1, 1) + " cents" : ""));
                 }
-                // zero crossings inside the glide -> local frequency
-                std::vector<double> zc;
-                for (int i = (int) (0.1 * sr) + 200; i < (int) ((0.1 + T) * sr); ++i)
-                    if (y[(size_t) i - 1] < 0 && y[(size_t) i] >= 0) zc.push_back (i - 1 + y[(size_t) i - 1] / (y[(size_t) i - 1] - y[(size_t) i]));
-                double fm = 0; if (zc.size() > 2) fm = (zc.size() - 1) / ((zc.back() - zc.front()) / sr);
-                R ("E B moving head, change " + fmt (ddMs, 1) + " ms over " + fmt (T * 1000, 0) + " ms: pitch " + fmt (-cents, 1) + " cents (theory), 440 Hz measured as "
-                   + fmt (fm, 2) + " Hz; no comb");
-            }
-        R ("E C hybrid: continuous automation and manual moves = moving head with a rate limit (e.g. <= 0.3 % = 5 cents), discrete jumps (A/B, APPLY, large steps) = crossfade "
-           "but only where the comb is acceptable, or fade out / fade in through silence-free double length");
+        R ("E C hybrid: described, not prototyped");
     }
 }
 
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI juceInit;
-    outDir = argc > 1 ? argv[1] : "research/results";
+    outDir = argc > 1 ? argv[1] : "results_v2";
     juce::File (juce::String (outDir)).createDirectory();
     taskA();
     taskB();

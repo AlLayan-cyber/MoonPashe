@@ -1,0 +1,5 @@
+dd_ms,f_Hz,signal,min_level_dB_one_period_windows,rho_used
+1,500,sine at first notch,-17.5252,historyCorrelation
+1,500,white noise, power exactly at the notch, 10 ms Hann window at mid-fade, 40 seeds,-18.7362,historyCorrelation
+4.3,116.279,sine at first notch,-4.98026,historyCorrelation
+4.3,116.279,white noise, power exactly at the notch, 10 ms Hann window at mid-fade, 40 seeds,-1.78101,historyCorrelation
