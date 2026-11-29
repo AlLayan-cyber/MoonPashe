@@ -1,0 +1,4 @@
+kick=kick.wav
+# source of kick: BD Drum.wav (ТАНЦЫ НА ЛУНЕ, BASS.zip)
+bass=bass.wav
+# source of bass: BASS.wav (ТАНЦЫ НА ЛУНЕ, BASS.zip)
