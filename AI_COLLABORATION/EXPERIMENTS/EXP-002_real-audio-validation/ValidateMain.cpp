@@ -968,6 +968,8 @@ static void writePairJson (const std::string& path, const std::string& config, c
       << ",\n \"M2_between_before_dB\": " << num (m.idxBetweenBefore, 4) << ", \"M2_between_after_dB\": " << num (m.idxBetweenAfter, 4)
       << ",\n \"band_fc\": " << arr (m.bandFc) << ",\n \"M2_band_hit_delta_dB\": " << arr (m.bandHitDelta)
       << ",\n \"M2_band_between_delta_dB\": " << arr (m.bandBetweenDelta) << ",\n \"M4_bass_delta_dB\": " << arr (m.bassDelta)
+      << ",\n \"M4_band_level_re_strongest_dB\": " << arr (m.bassLevelRelDb) << ",\n \"M4_band_level_dB\": " << arr (m.bassLevelDb)
+      << ",\n \"M5b_attack_slower_above200Hz_ms\": " << num (m.attackSlowerHfMs, 4) << ", \"M5b_peak_drop_above200Hz_dB\": " << num (m.peakDropHfDb, 4)
       << ",\n \"M5_peak_drop_dB\": " << num (m.peakDropDb, 4) << ", \"M5_attack_slower_ms\": " << num (m.attackSlowerMs, 4) << ", \"M5_pre_rise_dB\": " << num (m.preRiseDb, 4)
       << ",\n \"M6_fc\": " << arr (m.hfFc) << ",\n \"M6_delta_dB\": " << arr (m.hfDelta) << ",\n \"M8_new_clicks\": " << m.newClicks
       << ",\n \"bass_shift_ms\": " << num (m.bassShiftMs, 4) << ", \"bass_theta_deg\": " << num (m.bassThetaDeg, 2)
@@ -979,102 +981,193 @@ static void writePairJson (const std::string& path, const std::string& config, c
     f << "],\n \"extra\": \"" << extra << "\"\n}\n";
 }
 
-static int runReal (const juce::File& inDir, const std::string& outDir)
+// Profile of one processed version: three axes reported SEPARATELY (protocol v1.2, F-1).
+// The v1 verdict is kept as one more field, never as the conclusion.
+struct Profile
 {
-    std::ofstream summary (outDir + "/summary.csv");
-    summary << "case,config,verdict,unchanged_4_2,M2_hit_gain_dB,plugin_status,applied,notes\n";
+    // summation
+    double gainHit = NaN, gainBetween = NaN, worstBandHit = NaN, bestBandHit = NaN, shareHitsBetter = NaN, shareHitsWorse = NaN;
+    // transients
+    double peakDrop = NaN, attackSlower = NaN, attackSlowerHf = NaN, peakDropHf = NaN, preRise = NaN;
+    // spectral side effects
+    double maxM4 = 0.0, maxM4Fc = NaN, maxM4Rel = NaN, maxM4Abs = NaN, maxM6 = 0.0; int clicks = 0;
+    std::string verdictV1; bool unchanged42 = false;
+};
+
+static Profile profileOf (const PairMetrics& m)
+{
+    Profile p;
+    p.gainHit = m.idxHitAfter - m.idxHitBefore;
+    p.gainBetween = m.idxBetweenAfter - m.idxBetweenBefore;
+    p.worstBandHit = 1e9; p.bestBandHit = -1e9;
+    for (double v : m.bandHitDelta) if (std::isfinite (v)) { p.worstBandHit = std::min (p.worstBandHit, v); p.bestBandHit = std::max (p.bestBandHit, v); }
+    int better = 0, worse = 0, n = 0;
+    for (size_t i = 0; i < m.perHitBefore.size(); ++i)
+    {
+        const double dlt = m.perHitAfter[i] - m.perHitBefore[i];
+        if (! std::isfinite (dlt)) continue;
+        ++n; if (dlt > 0.5) ++better; if (dlt < -0.5) ++worse;
+    }
+    if (n > 0) { p.shareHitsBetter = (double) better / n; p.shareHitsWorse = (double) worse / n; }
+    p.peakDrop = m.peakDropDb; p.attackSlower = m.attackSlowerMs; p.attackSlowerHf = m.attackSlowerHfMs; p.peakDropHf = m.peakDropHfDb; p.preRise = m.preRiseDb;
+    for (size_t i = 0; i < m.bassDelta.size(); ++i)
+        if (std::isfinite (m.bassDelta[i]) && std::abs (m.bassDelta[i]) > std::abs (p.maxM4))
+        { p.maxM4 = m.bassDelta[i]; p.maxM4Fc = m.bandFc[i]; p.maxM4Rel = m.bassLevelRelDb[i]; p.maxM4Abs = m.bassLevelDb[i]; }
+    p.maxM6 = m.maxHfDelta; p.clicks = m.newClicks;
+    p.verdictV1 = judgePair (m).result; p.unchanged42 = practicallyUnchanged (m);
+    return p;
+}
+
+static void profileHeader (std::ofstream& f)
+{
+    f << "case,config,analysis_window_s,plugin_status,applied_delay_ms,applied_invert,applied_rotation_deg,applied_rotation_hz,"
+         "SUM_gain_hit_dB,SUM_gain_between_dB,SUM_worst_band_hit_dB,SUM_best_band_hit_dB,SUM_share_hits_better,SUM_share_hits_worse,"
+         "TR_peak_drop_dB,TR_attack_slower_ms,TR_attack_slower_above200Hz_ms,TR_peak_drop_above200Hz_dB,TR_pre_rise_dB,"
+         "SP_max_M4_dB,SP_max_M4_band_Hz,SP_max_M4_band_re_strongest_dB,SP_max_M4_band_level_dB,SP_max_M6_dB,SP_new_clicks,"
+         "v1_verdict,v1_unchanged_4_2,notes\n";
+}
+
+static void profileRow (std::ofstream& f, const std::string& cs, const std::string& cfg, double winS, const std::string& status,
+                        const TaSolution* ta, double rotHz, const Profile& p, const std::string& notes)
+{
+    f << cs << "," << cfg << "," << (std::isfinite (winS) ? num (winS, 2) : "") << "," << status << ","
+      << (ta ? num (ta->delayMs, 4) : "") << "," << (ta ? (ta->invert ? "1" : "0") : "") << "," << (ta ? num (ta->rotationDeg, 2) : "") << "," << (ta ? num (rotHz, 2) : "") << ","
+      << num (p.gainHit, 3) << "," << num (p.gainBetween, 3) << "," << num (p.worstBandHit, 3) << "," << num (p.bestBandHit, 3) << ","
+      << num (p.shareHitsBetter, 3) << "," << num (p.shareHitsWorse, 3) << ","
+      << num (p.peakDrop, 3) << "," << num (p.attackSlower, 3) << "," << num (p.attackSlowerHf, 3) << "," << num (p.peakDropHf, 3) << "," << num (p.preRise, 3) << ","
+      << num (p.maxM4, 3) << "," << num (p.maxM4Fc, 1) << "," << num (p.maxM4Rel, 1) << "," << num (p.maxM4Abs, 1) << "," << num (p.maxM6, 3) << "," << p.clicks << ","
+      << p.verdictV1 << "," << (p.unchanged42 ? "yes" : "no") << ",\"" << notes << "\"\n";
+}
+
+static void writePerHit (const std::string& path, const PairMetrics& m, const std::vector<Hit>& hits, double sr)
+{
+    std::ofstream f (path);
+    f << "hit,onset_s,index_before_dB,index_after_dB,delta_dB\n";
+    for (size_t h = 0; h < m.perHitBefore.size() && h < hits.size(); ++h)
+        f << h << "," << num (hits[h].onset / sr, 4) << "," << num (m.perHitBefore[h], 3) << "," << num (m.perHitAfter[h], 3) << "," << num (m.perHitAfter[h] - m.perHitBefore[h], 3) << "\n";
+}
+
+static Stereo sumOf (const Stereo& a, const Stereo& b) { return { add (a.l, b.l), add (a.r, b.r) }; }
+
+// Stages (protocol v1.2): TA = TRACK ALIGN without FOLLOW (+ N0, baselines); FOLLOW = T2 against T1; STEREO separately.
+static int runReal (const juce::File& inDir, const std::string& outDir, const std::string& stage, const std::string& onlyCase)
+{
+    std::ofstream summary (outDir + "/profile_" + stage + ".csv");
+    profileHeader (summary);
+    std::ofstream log (outDir + "/log_" + stage + ".txt");
     for (const auto& dir : inDir.findChildFiles (juce::File::findDirectories, false))
     {
+        const std::string name = dir.getFileName().toStdString();
+        if (! onlyCase.empty() && name != onlyCase) continue;
         const auto cfg = dir.getChildFile ("case.txt");
-        if (! cfg.existsAsFile()) { std::cout << "skip " << dir.getFileName() << " (no case.txt)\n"; continue; }
+        if (! cfg.existsAsFile()) { log << "skip " << name << " (no case.txt)\n"; continue; }
         std::map<std::string, std::string> files;
         juce::StringArray lines; lines.addLines (cfg.loadFileAsString());
         for (auto& l : lines) if (l.contains ("=")) files[l.upToFirstOccurrenceOf ("=", false, false).trim().toStdString()] = l.fromFirstOccurrenceOf ("=", false, false).trim().toStdString();
-        const std::string name = dir.getFileName().toStdString();
         const std::string base = outDir + "/" + name;
         juce::File (base).createDirectory();
         double sr = 0.0, sr2 = 0.0;
-        if (files.count ("kick") && files.count ("bass"))
+
+        if ((stage == "TA" || stage == "FOLLOW") && files.count ("kick") && files.count ("bass"))
         {
             const auto K = loadWav (dir.getChildFile (files["kick"]), sr), B = loadWav (dir.getChildFile (files["bass"]), sr2);
-            if (sr != sr2 || K.l.size() != B.l.size()) { summary << name << ",-,error,,,,,\"kick/bass differ in rate or length\"\n"; continue; }
+            log << name << ": kick " << files["kick"] << " sha256 " << sha256Signal (mono (K)) << "\n" << name << ": bass " << files["bass"] << " sha256 " << sha256Signal (mono (B)) << "\n";
+            if (sr != sr2 || K.l.size() != B.l.size()) { log << name << ": kick/bass differ in rate or length - not run\n"; continue; }
             const long n = (long) K.l.size(), W = (long) (5.6 * sr);
             const Vec k = mono (K), b = mono (B);
-            // N0
-            {
-                PluginSetup s; s.ta = true; s.sc = false;
-                const auto r = runPlugin (s, B, &K, sr);
-                summary << name << ",N0,null " << num (maxAbsDiff (r.out, B), 9) << ",,,,,\n";
-            }
-            if (n < W) { summary << name << ",T1,not_run,,,,,\"shorter than one analysis window (" << num (n / sr, 2) << " s < 5.6 s)\"\n"; continue; }
+            const auto hits = detectHits (k, sr);
+            log << name << ": " << num (n / sr, 3) << " s, " << sr << " Hz, hits detected " << hits.size() << "\n";
+            if (n < W) { log << name << ": shorter than one analysis window - not run\n"; continue; }
             const std::vector<long> windows { 0, (n - W) / 2, n - W };
-            PairMetrics t1m; Vec t1out;
-            for (bool follow : { false, true })
+
+            // T1 for each analysis window (the stage-TA result and the input of stage FOLLOW)
+            std::vector<PluginResult> t1 (windows.size());
+            for (size_t w = 0; w < windows.size(); ++w)
             {
-                const std::string cname = follow ? "T2" : "T1";
-                std::vector<TaSolution> sols; PluginResult first;
+                PluginSetup s; s.ta = true; s.analyseTA = true; s.analysisFrom = windows[w];
+                t1[w] = runPlugin (s, B, &K, sr, true);
+            }
+            std::vector<TaSolution> sols; for (auto& r : t1) sols.push_back (r.ta);
+            std::string why; const bool st = stable (sols, why);
+
+            if (stage == "TA")
+            {
+                writeWav (base + "/in_bass.wav", B, sr);
+                writeWav (base + "/in_sum.wav", sumOf (K, B), sr);
+                {
+                    PluginSetup s; s.ta = true;
+                    const auto r = runPlugin (s, B, &K, sr);
+                    profileRow (summary, name, "N0", NaN, "neutral", nullptr, NaN, profileOf (pairMetrics (k, b, mono (r.out), sr)),
+                                "null max|y-x| " + num (maxAbsDiff (r.out, B), 9));
+                }
                 for (size_t w = 0; w < windows.size(); ++w)
                 {
-                    PluginSetup s; s.ta = true; s.follow = follow; s.analyseTA = true; s.analysisFrom = windows[w];
-                    auto r = runPlugin (s, B, &K, sr, w == 0);
-                    sols.push_back (r.ta);
-                    if (w == 0) first = std::move (r);
+                    const auto m = pairMetrics (k, b, mono (t1[w].out), sr);
+                    const std::string cfgName = "T1_w" + std::to_string (w + 1);
+                    writePairJson (base + "/" + cfgName + "_metrics.json", cfgName, m, judgePair (m), "status " + t1[w].taStatus);
+                    writePerHit (base + "/" + cfgName + "_per_hit.csv", m, hits, sr);
+                    writeWav (base + "/" + cfgName + "_bass.wav", t1[w].out, sr);
+                    writeWav (base + "/" + cfgName + "_sum.wav", sumOf (K, t1[w].out), sr);
+                    profileRow (summary, name, cfgName, windows[w] / sr, t1[w].taStatus, &t1[w].ta, t1[w].taRotHz, profileOf (m),
+                                "stability of the 3 analyses: " + std::string (st ? "stable" : "NOT stable") + " (" + why + ")");
                 }
-                std::string why; const bool st = stable (sols, why);
-                const auto m = pairMetrics (k, b, mono (first.out), sr);
-                const auto v = judgePair (m);
-                std::string followNote;
-                if (! follow) { t1m = m; t1out = mono (first.out); }
-                else
                 {
-                    const auto hitsK = detectHits (k, sr);
-                    const double resid = betweenResidualDb (t1out, mono (first.out), guardedBetweenMask (k.size(), hitsK, sr, 30.0));
-                    std::ofstream ph (base + "/T2_follow_per_hit.csv");
-                    ph << "onset_s,delay_vs_T1_ms,phase_vs_T1_deg,level_vs_T1_dB,index_before_dB,index_T1_dB,index_T2_dB\n";
-                    const auto ch = perHitChange (t1out, mono (first.out), hitsK, sr);
-                    for (size_t h = 0; h < ch.size(); ++h)
-                        ph << num (ch[h].onset / sr, 4) << "," << num (ch[h].delayMs, 4) << "," << num (ch[h].phaseDeg, 2) << "," << num (ch[h].levelDb, 3) << ","
-                           << (h < m.perHitBefore.size() ? num (m.perHitBefore[h], 3) : "") << "," << (h < t1m.perHitAfter.size() ? num (t1m.perHitAfter[h], 3) : "") << ","
-                           << (h < m.perHitAfter.size() ? num (m.perHitAfter[h], 3) : "") << "\n";
-                    const auto fv = judgeFollow (m, &t1m, resid);
-                    followNote = "; FOLLOW 4.3 " + std::string (fv.pass ? "pass" : "FAIL") + " share worse " + num (fv.shareWorse, 3)
-                               + " worst " + num (fv.worstDb, 2) + " dB, better than T1: " + (fv.betterThanStatic ? "yes" : "no")
-                               + ", between-hit residual vs T1 " + num (resid, 1) + " dB";
+                    const auto m = pairMetrics (k, b, scale (b, -1.0), sr);
+                    profileRow (summary, name, "B-pol", NaN, "baseline", nullptr, NaN, profileOf (m), "polarity of the bass flipped (reference only)");
                 }
-                writePairJson (base + "/" + cname + "_metrics.json", cname, m, v, "status " + first.taStatus + "; stability " + why + followNote);
-                writeWav (base + "/" + cname + "_output.wav", first.out, sr);
-                summary << name << "," << cname << "," << v.result << "," << (practicallyUnchanged (m) ? "yes" : "no") << "," << num (m.idxHitAfter - m.idxHitBefore, 3)
-                        << "," << first.taStatus << ",\"d " << num (first.ta.delayMs, 3) << " ms inv " << first.ta.invert << " rot " << num (first.ta.rotationDeg, 1) << "@" << num (first.taRotHz, 1)
-                        << "\",\"stable " << (st ? "yes" : "no") << " (" << why << ")" << followNote << "\"\n";
+                {
+                    double bestG = -1e9, bestD = 0; bool bestInv = false;
+                    const auto mask = hitMask (k.size(), hits, sr);
+                    const auto kb = bandpass (k, sr, 20.0, 150.0), bb = bandpass (b, sr, 20.0, 150.0);
+                    auto gainAt = [&] (double ms, bool inv) { auto y = ref::delay (bb, ms * 0.001 * sr, sr); if (inv) y = scale (y, -1.0); return summationIndexDb (kb, y, mask, 1); };
+                    for (double ms = -10.0; ms <= 10.0001; ms += 0.5) for (bool inv : { false, true }) { const double g = gainAt (ms, inv); if (g > bestG) { bestG = g; bestD = ms; bestInv = inv; } }
+                    for (double ms = bestD - 0.5; ms <= bestD + 0.5001; ms += 0.05) { const double g = gainAt (ms, bestInv); if (g > bestG) { bestG = g; bestD = ms; } }
+                    auto y = ref::delay (b, bestD * 0.001 * sr, sr); if (bestInv) y = scale (y, -1.0);
+                    const TaSolution orc { true, bestInv, bestD, 0.0 };
+                    profileRow (summary, name, "B-orc", NaN, "baseline", &orc, NaN, profileOf (pairMetrics (k, b, y, sr)), "static delay+polarity maximising M2 only (ceiling for M2, not a target)");
+                }
             }
-            // baselines
+            else   // FOLLOW: T2 against T1 of the same analysis window
             {
-                const auto m = pairMetrics (k, b, scale (b, -1.0), sr);
-                summary << name << ",B-pol," << judgePair (m).result << ",," << num (m.idxHitAfter - m.idxHitBefore, 3) << ",,,\n";
-                double bestG = -1e9, bestD = 0; bool bestInv = false;
-                const auto hits = detectHits (k, sr); const auto mask = hitMask (k.size(), hits, sr);
-                const auto kb = bandpass (k, sr, 20.0, 150.0), bb = bandpass (b, sr, 20.0, 150.0);
-                auto gainAt = [&] (double ms, bool inv) { auto y = ref::delay (bb, ms * 0.001 * sr, sr); if (inv) y = scale (y, -1.0); return summationIndexDb (kb, y, mask, 1); };
-                for (double ms = -10.0; ms <= 10.0001; ms += 0.5) for (bool inv : { false, true }) { const double g = gainAt (ms, inv); if (g > bestG) { bestG = g; bestD = ms; bestInv = inv; } }
-                for (double ms = bestD - 0.5; ms <= bestD + 0.5001; ms += 0.05) { const double g = gainAt (ms, bestInv); if (g > bestG) { bestG = g; bestD = ms; } }
-                auto y = ref::delay (b, bestD * 0.001 * sr, sr); if (bestInv) y = scale (y, -1.0);
-                const auto mo = pairMetrics (k, b, y, sr);
-                summary << name << ",B-orc," << judgePair (mo).result << ",," << num (mo.idxHitAfter - mo.idxHitBefore, 3) << ",,\"d " << num (bestD, 2) << " inv " << bestInv << "\",\"oracle optimises M2 only\"\n";
+                PluginSetup s; s.ta = true; s.follow = true; s.analyseTA = true; s.analysisFrom = windows[0];
+                const auto t2 = runPlugin (s, B, &K, sr, true);
+                const auto t1out = mono (t1[0].out), t2out = mono (t2.out);
+                const auto mT1 = pairMetrics (k, b, t1out, sr), mT2 = pairMetrics (k, b, t2out, sr);
+                const auto mVsT1 = pairMetrics (k, t1out, t2out, sr);       // what FOLLOW adds on top of T1
+                const double resid = betweenResidualDb (t1out, t2out, guardedBetweenMask (k.size(), hits, sr, 30.0));
+                const auto fv = judgeFollow (mT2, &mT1, resid);
+                writePairJson (base + "/T2_metrics.json", "T2", mT2, judgePair (mT2), "status " + t2.taStatus);
+                writePairJson (base + "/T2_vs_T1_metrics.json", "T2 vs T1", mVsT1, judgePair (mVsT1), "reference = T1 output");
+                writeWav (base + "/T2_bass.wav", t2.out, sr);
+                writeWav (base + "/T2_sum.wav", sumOf (K, t2.out), sr);
+                std::ofstream ph (base + "/T2_follow_per_hit.csv");
+                ph << "hit,onset_s,delay_vs_T1_ms,phase_vs_T1_deg,level_vs_T1_dB,index_original_dB,index_T1_dB,index_T2_dB,T2_minus_T1_dB,at_search_limit\n";
+                const auto ch = perHitChange (t1out, t2out, hits, sr);
+                for (size_t h = 0; h < ch.size(); ++h)
+                    ph << h << "," << num (ch[h].onset / sr, 4) << "," << num (ch[h].delayMs, 4) << "," << num (ch[h].phaseDeg, 2) << "," << num (ch[h].levelDb, 3) << ","
+                       << (h < mT1.perHitBefore.size() ? num (mT1.perHitBefore[h], 3) : "") << "," << (h < mT1.perHitAfter.size() ? num (mT1.perHitAfter[h], 3) : "") << ","
+                       << (h < mT2.perHitAfter.size() ? num (mT2.perHitAfter[h], 3) : "") << ","
+                       << (h < mT2.perHitAfter.size() && h < mT1.perHitAfter.size() ? num (mT2.perHitAfter[h] - mT1.perHitAfter[h], 3) : "") << ","
+                       << (std::abs (ch[h].delayMs) >= 3.0 - 0.03 ? "yes" : "no") << "\n";
+                profileRow (summary, name, "T1_w1", windows[0] / sr, t1[0].taStatus, &t1[0].ta, t1[0].taRotHz, profileOf (mT1), "reference for FOLLOW");
+                profileRow (summary, name, "T2", windows[0] / sr, t2.taStatus, &t2.ta, t2.taRotHz, profileOf (mT2),
+                            "4.3 " + std::string (fv.pass ? "pass" : "FAIL") + "; share worse " + num (fv.shareWorse, 3) + "; worst " + num (fv.worstDb, 2)
+                            + " dB; better than T1 (median per hit): " + (fv.betterThanStatic ? "yes" : "no") + "; between-hit residual vs T1 " + num (resid, 1) + " dB (v1.1 proposal -30)");
+                profileRow (summary, name, "T2_vs_T1", NaN, "difference", nullptr, NaN, profileOf (mVsT1), "metrics with T1 output as the 'before' (what FOLLOW adds)");
             }
         }
-        if (files.count ("stereo"))
+        if (stage == "STEREO" && files.count ("stereo"))
         {
             const auto X = loadWav (dir.getChildFile (files["stereo"]), sr);
             const long n = (long) X.l.size(), W = (long) (5.6 * sr);
-            if (n < W) { summary << name << ",S1,not_run,,,,,\"shorter than one analysis window\"\n"; continue; }
+            if (n < W) { log << name << ": stereo shorter than one analysis window - not run\n"; continue; }
             PluginSetup s; s.sc = true; s.sidechain = false; s.analyseSC = true;
             const auto r = runPlugin (s, X, nullptr, sr);
             const auto sm = stereoMetrics (X.l, X.r, r.out.l, r.out.r, sr);
             const auto v = judgeStereo (sm);
             writeWav (base + "/S1_output.wav", r.out, sr);
-            summary << name << ",S1," << v.result << ",,," << r.scStatus << ",,\"";
-            for (auto& q : v.reasons) summary << q << "; ";
-            summary << "\"\n";
+            log << name << ": S1 " << r.scStatus << " verdict " << v.result << "\n";
+            for (auto& q : v.reasons) log << "   " << q << "\n";
         }
     }
     return 0;
@@ -1084,7 +1177,7 @@ static int runReal (const juce::File& inDir, const std::string& outDir)
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI juceInit;
-    if (argc < 3) { std::cout << "usage: MoonPhaseValidate selftest|mutants <outDir> [--save-signals] | run <inputDir> <outDir>\n"; return 2; }
+    if (argc < 3) { std::cout << "usage: MoonPhaseValidate selftest <outDir> [--save-signals] | mutants <outDir> [names] | stat <outDir> | run <inputDir> <outDir> --stage TA|FOLLOW|STEREO [--case name]\n"; return 2; }
     const std::string mode = argv[1];
     const double sr = 48000.0;
 
@@ -1158,8 +1251,14 @@ int main (int argc, char** argv)
     }
     if (mode == "run" && argc >= 4)
     {
+        std::string stage = "TA", only;
+        for (int i = 4; i < argc; ++i)
+        {
+            if (std::string (argv[i]) == "--stage" && i + 1 < argc) stage = argv[++i];
+            else if (std::string (argv[i]) == "--case" && i + 1 < argc) only = argv[++i];
+        }
         juce::File (argv[3]).createDirectory();
-        return runReal (juce::File (juce::String (argv[2])), argv[3]);
+        return runReal (juce::File (juce::String::fromUTF8 (argv[2])), argv[3], stage, only);
     }
     std::cout << "unknown mode\n";
     return 2;

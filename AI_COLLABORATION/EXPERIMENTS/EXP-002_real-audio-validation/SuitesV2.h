@@ -243,6 +243,51 @@ static void suiteFollow (double sr)
                           num (mOld.idxBetweenAfter - mOld.idxBetweenBefore, 3), NaN, NaN, true,
                           "v1 rule (index between hits) does not see this change: the kick is silent there -> v2 residual rule proposed" });
     }
+    // W7 (bench v2.1): the phase changes INSIDE the analysis window. Per hit: angle phi1 before a split point,
+    // phi2 after it (5 ms raised-cosine transition). The estimator returns one energy-weighted phase per window;
+    // truth = arg( N1 e^{j phi1} + N2 e^{j phi2} ) with N1, N2 the time weights of the two parts, taken from the
+    // generator's split position (the bass is one steady note inside each window, so its energy is uniform in time).
+    {
+        const std::vector<std::array<double, 3>> cases {      // phi1, phi2, split as a fraction of the window
+            { 0, 60, 0.25 }, { 0, 60, 0.5 }, { 0, 60, 0.75 }, { 30, -30, 0.5 }, { -40, 50, 0.3 },
+            { 90, 0, 0.6 }, { 0, 90, 0.4 }, { 45, 45, 0.5 }, { -60, 20, 0.7 }, { 20, 80, 0.35 },
+            { 0, -70, 0.55 }, { 70, 10, 0.45 }, { -20, 40, 0.65 }, { 10, -50, 0.2 }, { 60, 0, 0.8 } };
+        std::map<double, Vec> cache;
+        auto rot = [&] (double a) -> const Vec& { if (! cache.count (a)) cache[a] = ref::rotate (B, a * PI / 180.0, sr); return cache[a]; };
+        Vec B2 = B;
+        const long T = (long) (0.005 * sr), W = (long) (0.160 * sr);
+        std::vector<double> truth;
+        for (size_t h = 0; h < p.onsets.size(); ++h)
+        {
+            const auto& c = cases[h % cases.size()];
+            const auto& r1 = rot (c[0]);
+            const auto& r2 = rot (c[1]);
+            const long w0 = p.onsets[h] - (long) (0.010 * sr);
+            const long split = w0 + (long) std::llround (c[2] * (double) W);
+            const long a = w0 - T, b = w0 + W + T;
+            double n1 = 0.0, n2 = 0.0;
+            for (long i = std::max (0L, a); i < std::min ((long) B.size(), b); ++i)
+            {
+                double we = 1.0;                                                   // fades at the region edges (outside the window)
+                if (i < a + T) we = 0.5 - 0.5 * std::cos (PI * (double) (i - a) / (double) T);
+                if (i >= b - T) we = 0.5 - 0.5 * std::cos (PI * (double) (b - i) / (double) T);
+                const double t = std::clamp ((double) (i - (split - T / 2)) / (double) T, 0.0, 1.0);
+                const double v = 0.5 - 0.5 * std::cos (PI * t);                   // 0 -> phi1, 1 -> phi2
+                const double target = (1.0 - v) * r1[(size_t) i] + v * r2[(size_t) i];
+                B2[(size_t) i] = (1.0 - we) * B[(size_t) i] + we * target;
+                if (i >= w0 && i < w0 + W) { n1 += 1.0 - v; n2 += v; }
+            }
+            truth.push_back (std::arg (n1 * std::polar (1.0, c[0] * PI / 180.0) + n2 * std::polar (1.0, c[1] * PI / 180.0)) * 180.0 / PI);
+        }
+        const auto ch = perHitChange (B, B2, hits, sr);
+        for (size_t h = 0; h < std::min (nh, ch.size()); ++h)
+        {
+            const auto& c = cases[h % cases.size()];
+            rec ("W", "phase step inside the window, hit #" + std::to_string (h) + " (" + num (c[0], 0) + " -> " + num (c[1], 0) + " deg at "
+                 + num (c[2] * 100.0, 0) + " %)", "phase (energy-weighted)", "deg", truth[h], ch[h].phaseDeg, t.followPhaseTolDeg,
+                 "truth from the generator's split position, not from the estimator", true);
+        }
+    }
     // W6 hit at the very start of the file (window clipped at sample 0)
     {
         const size_t n = (size_t) (3.0 * sr);

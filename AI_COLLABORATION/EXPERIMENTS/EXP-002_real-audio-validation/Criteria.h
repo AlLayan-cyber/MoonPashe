@@ -39,6 +39,7 @@ struct PairMetrics
     double idxHitBefore = NaN, idxHitAfter = NaN, idxBetweenBefore = NaN, idxBetweenAfter = NaN;
     std::vector<double> bandFc, bandHitDelta, bandBetweenDelta;           // M2 per third octave 20-250 (NaN = not judged)
     std::vector<double> bassDelta;                                         // M4 per third octave 20-250
+    std::vector<double> bassLevelRelDb, bassLevelDb;                       // M4 context (v1.2, F-3): band level before, re strongest band and absolute (dB re full-scale mean square)
     double peakDropDb = NaN, attackSlowerMs = NaN, preRiseDb = NaN;        // M5 medians (after - before; drop = before - after)
     double v1PreAbsDb = NaN;
     double attackSlowerHfMs = NaN, peakDropHfDb = NaN;                     // M5b (info only, proposal): the same on S above 200 Hz                                               // M5 protocol v1 rule: pre-energy re peak (kept for evidence)
@@ -124,7 +125,11 @@ inline PairMetrics pairMetrics (const Vec& K, const Vec& B, const Vec& B2, doubl
         const auto lb = bandLevelsDb (w, bands, false), la = bandLevelsDb (w, bands, true);
         const double top = *std::max_element (lb.begin(), lb.end());
         for (size_t i = 0; i < bands.size(); ++i)
+        {
             m.bassDelta.push_back (lb[i] - top >= thr().bandFloorDb ? la[i] - lb[i] : NaN);
+            m.bassLevelRelDb.push_back (lb[i] - top);
+            m.bassLevelDb.push_back (lb[i]);
+        }
     }
     // M5 transients of the sum
     {
