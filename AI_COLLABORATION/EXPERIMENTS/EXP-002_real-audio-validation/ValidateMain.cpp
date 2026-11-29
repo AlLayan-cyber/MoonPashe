@@ -931,6 +931,8 @@ static void suiteHarness (double sr)
 
 //==============================================================================
 #include "SuitesV2.h"
+#include <iomanip>
+#include "GroupPrototype.h"
 
 static void writeRows (const std::string& path)
 {
@@ -1279,6 +1281,53 @@ static int realMain (int argc, char** argv)
         for (const auto& [s, c] : bySuite) std::cout << "  " << s << ": " << c.first << " / " << c.second << "\n";
         std::cout << "TOTAL " << rows.size() << " checks, " << fails << " failed\n";
         return fails == 0 ? 0 : 1;
+    }
+    if (mode == "groupproto" && argc >= 4)
+    {
+        // v2.6: corrective plan step 1 - prototype of group-based decisions (GroupPrototype.h). Plugin not used.
+        const juce::File inDir (argU (argv, 2));
+        const std::string out = argv[3];
+        juce::File (juce::String::fromUTF8 (out.c_str())).createDirectory();
+        std::ofstream csv (out + "/groupproto.csv");
+        csv << "case,scope,scope_hits,rule,verdict,correction,scope_gain_dB,scope_worst_note,scope_worst_note_dB,song_gain_dB,song_worst_note,song_worst_note_dB,song_share_hits_worse,song_per_note\n";
+        for (const auto& dir : inDir.findChildFiles (juce::File::findDirectories, false))
+        {
+            const std::string name = dir.getFileName().toStdString();
+            if (argc >= 5 && name.find (argv[4]) == std::string::npos) continue;
+            const auto cfg = dir.getChildFile ("case.txt");
+            if (! cfg.existsAsFile()) continue;
+            std::map<std::string, std::string> files;
+            juce::StringArray lines; lines.addLines (cfg.loadFileAsString());
+            for (auto& l : lines) if (l.contains ("=") && ! l.startsWith ("#")) files[l.upToFirstOccurrenceOf ("=", false, false).trim().toStdString()] = l.fromFirstOccurrenceOf ("=", false, false).trim().toStdString();
+            if (! files.count ("kick") || ! files.count ("bass")) continue;
+            double sr = 0, sr2 = 0;
+            const auto K = loadWav (dir.getChildFile (juce::String::fromUTF8 (files["kick"].c_str())), sr), B = loadWav (dir.getChildFile (juce::String::fromUTF8 (files["bass"].c_str())), sr2);
+            const Vec k = mono (K), b = mono (B);
+            std::cout << name << ": building (" << num (k.size() / sr, 1) << " s)..." << std::endl;
+            const auto P = proto::build (k, b, sr);
+            const double n = k.size() / sr, W = 5.6;
+            std::vector<std::pair<std::string, std::pair<double, double>>> scopes { { "w1", { 0.0, W } }, { "w2", { (n - W) / 2, (n - W) / 2 + W } }, { "w3", { n - W, n } }, { "song", { 0.0, n + 1 } } };
+            std::vector<size_t> all; for (size_t h = 0; h < P.onsetS.size(); ++h) all.push_back (h);
+            for (auto& [sc, rg] : scopes)
+            {
+                std::vector<size_t> hs; for (size_t h = 0; h < P.onsetS.size(); ++h) if (P.onsetS[h] >= rg.first && P.onsetS[h] < rg.second) hs.push_back (h);
+                for (int rule = 0; rule < 2; ++rule)
+                {
+                    const auto d = rule == 0 ? proto::decideCurrent (P, hs) : proto::decideProposed (P, hs);
+                    const auto song = proto::evaluate (P, all, d.c);
+                    std::string per; for (auto& [nn, v] : song.group) per += nn + " " + num (v, 2) + "; ";
+                    csv << name << "," << sc << "," << hs.size() << "," << (rule == 0 ? "current-like" : "proposed") << "," << d.verdict << ",\"" << proto::candStr (P, d.c) << "\","
+                        << num (d.inScope.total, 3) << "," << d.inScope.worstNote << "," << num (d.inScope.worstGroup, 3) << ","
+                        << num (song.total, 3) << "," << song.worstNote << "," << num (song.worstGroup, 3) << "," << num (song.shareWorse, 3) << ",\"" << per << "\"\n";
+                }
+            }
+            // baseline per-note index of the song (what conflicts exist)
+            std::ofstream nf (out + "/" + name + "_notes.csv");
+            nf << "hit,onset_s,note,valid,index_baseline_dB\n";
+            for (size_t h = 0; h < P.onsetS.size(); ++h) nf << h << "," << num (P.onsetS[h], 4) << "," << P.note[h] << "," << (int) P.valid[h] << "," << num (P.idx (h, proto::Cand {}), 3) << "\n";
+        }
+        std::cout << "written " << out << "/groupproto.csv" << std::endl;
+        return 0;
     }
     if (mode == "measure" && argc >= 6)
     {
