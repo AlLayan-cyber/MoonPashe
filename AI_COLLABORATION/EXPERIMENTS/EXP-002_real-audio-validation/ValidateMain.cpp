@@ -55,7 +55,7 @@ static void recCat (const std::string& suite, const std::string& id, const std::
 static void saveSignal (const std::string& name, const Vec& x, double sr, const std::string& params)
 {
     if (g_signals.is_open())
-        g_signals << name << "," << std::hex << fnv1a (x) << std::dec << "," << x.size() << "," << sr << ",\"" << params << "\"\n";
+        g_signals << name << "," << sha256Signal (x) << "," << x.size() << "," << sr << ",\"" << params << "\"\n";
     if (! g_saveSignals) return;
     juce::File f (juce::String (g_outDir) + "/signals/" + name + ".wav");
     f.getParentDirectory().createDirectory();
@@ -218,6 +218,39 @@ static void suiteLevels (double sr)
                  4.343 * 3.0 * sigma, "3 sigma, " + std::to_string (s.bins) + " bins x " + std::to_string (wz.frames) + " frames");
         }
     }
+    // v1.1: is the noise-level estimator unbiased, and is the 3-sigma tolerance formula realistic?
+    // 100 seeds; bias must be <= max(0.05 dB, 3 sd / sqrt(100)); measured sd <= 1.2 x formula sigma.
+    {
+        const double rms = 0.05;
+        const std::vector<double> centres { 24.8, 99.2, 1000.0 };
+        std::vector<Vec> errs (centres.size());
+        std::vector<double> sigmaTh (centres.size());
+        for (unsigned seed = 0; seed < 100; ++seed)
+        {
+            const auto z = gen::white (n, rms, 20000 + seed);
+            const auto wz = welch (z, z, sr);
+            for (size_t c = 0; c < centres.size(); ++c)
+                for (const auto& b : thirdOctaves (20.0, 2000.0))
+                    if (std::abs (b.fc - centres[c]) < 1.0)
+                    {
+                        const auto s = bandSums (wz, b.lo, b.hi);
+                        errs[c].push_back (db10 (s.xx) - db10 (rms * rms * (double) s.bins * wz.binHz() / (0.5 * sr)));
+                        sigmaTh[c] = 4.343 * std::sqrt (1.5 * 1.05 / ((double) s.bins * (double) wz.frames));
+                    }
+        }
+        for (size_t c = 0; c < centres.size(); ++c)
+        {
+            double mean = 0.0, var = 0.0;
+            for (double e : errs[c]) mean += e;
+            mean /= (double) errs[c].size();
+            for (double e : errs[c]) var += (e - mean) * (e - mean);
+            const double sd = std::sqrt (var / (double) (errs[c].size() - 1));
+            rec ("L", "white 100 seeds band " + num (centres[c], 0) + " Hz", "mean bias", "dB", 0.0, mean,
+                 std::max (0.05, 3.0 * sd / 10.0), "sd " + num (sd, 3) + " dB");
+            rec ("L", "white 100 seeds band " + num (centres[c], 0) + " Hz", "sd vs 1.2 x formula sigma", "dB", 0.0, sd,
+                 1.2 * sigmaTh[c], "formula sigma " + num (sigmaTh[c], 3) + " dB");
+        }
+    }
     // known change: bell +1.5 dB at 63 Hz measured through M4 on sines at 40 / 63 / 100 Hz
     {
         Vec b0 (n, 0.0);
@@ -234,6 +267,24 @@ static void suiteLevels (double sr)
                     const double truth = 1.5 * std::exp (-0.5 * o * o * 4.0);
                     rec ("L", "bell +1.5 dB @63, sine " + num (f, 0) + " Hz", "level change", "dB", truth, la[i] - lb[i], 0.02);
                 }
+    }
+    // v2 (v1 mutant band_edge survived): band edges against the NOMINAL definition fc * 2^(+-1/6).
+    // A sine 3 % inside an edge must be counted in the band, a sine 3 % outside must not.
+    for (double fcNom : { 125.0, 1000.0, 4000.0 })
+    {
+        const double lo = fcNom * std::pow (2.0, -1.0 / 6.0), hi = fcNom * std::pow (2.0, 1.0 / 6.0);
+        for (const auto& b : thirdOctaves (100.0, 5000.0))
+        {
+            if (std::abs (b.fc / fcNom - 1.0) > 0.02) continue;
+            for (auto [f, inside] : { std::pair<double, bool> { lo * 1.03, true }, { lo * 0.97, false }, { hi * 0.97, true }, { hi * 1.03, false } })
+            {
+                const auto s = gen::sine (n, sr, f, 0.1);
+                const auto l = bandLevelsDb (welch (s, s, sr), { b })[0];
+                const double full = db20 (0.1 / std::sqrt (2.0));
+                recCat ("L", "band " + num (fcNom, 0) + " Hz: sine at " + num (f, 1) + " Hz (" + (inside ? "inside" : "outside") + " nominal edge by 3 %)",
+                        "counted in band", inside ? "yes" : "no", l > full - 1.0 ? "yes" : (l < full - 20.0 ? "no" : "partly (" + num (l - full, 1) + " dB)"));
+            }
+        }
     }
     // edges: digital silence and full scale
     {
@@ -264,6 +315,27 @@ static void suiteIndex (double sr)
             rec ("I", "60 Hz sines a2=" + num (a2, 1) + " phi=" + num (phi, 0), "index", "dB", truth, meas, 0.05,
                  truthLin < 1e-8 ? "both clamped at -80 dB" : "");
         }
+    // v2 (v1 mutant index_nowindow survived): aggregated hit-window and between-hits index vs truth
+    // from the clean components over the generator's windows (no detection, no filtering)
+    for (unsigned seed : { 7101u, 7102u })
+    {
+        const auto p = makePair (sr, 12.0, seed, 0.0);
+        const auto m = pairMetrics (p.kick, p.bass, p.bass, sr);
+        std::vector<char> mask (p.kick.size(), 0);
+        for (long on : p.onsets)
+            for (long i = on - (long) (0.010 * sr); i < on + (long) (0.150 * sr); ++i)
+                if (i >= 0 && i < (long) mask.size()) mask[(size_t) i] = 1;
+        double hs = 0, hk = 0, hb = 0, bs = 0, bk = 0, bb = 0;
+        for (size_t i = 0; i < mask.size(); ++i)
+        {
+            const double k = p.kick[i], b = p.bass[i], s = k + b;
+            if (mask[i]) { hs += s * s; hk += k * k; hb += b * b; } else { bs += s * s; bk += k * k; bb += b * b; }
+        }
+        rec ("I", "seed " + std::to_string (seed) + " hit windows (all hits)", "index", "dB", db10 (hs / (hk + hb)), m.idxHitBefore, 0.1,
+             "truth: unfiltered components, generator windows");
+        rec ("I", "seed " + std::to_string (seed) + " between hits", "index", "dB", db10 (bs / (bk + bb)), m.idxBetweenBefore, 0.1,
+             "truth: unfiltered components, generator windows");
+    }
     // per-hit index through detection + band filter vs. truth from the clean components over true windows
     for (unsigned seed : { 7001u, 7002u })
     {
@@ -819,6 +891,8 @@ static void suiteHarness (double sr)
 }
 
 //==============================================================================
+#include "SuitesV2.h"
+
 static void writeRows (const std::string& path)
 {
     std::ofstream f (path);
@@ -828,19 +902,22 @@ static void writeRows (const std::string& path)
           << num (r.error, 9) << "," << num (r.tol, 9) << "," << (r.pass ? "PASS" : "FAIL") << ",\"" << r.note << "\"\n";
 }
 
+static std::string g_only;      // --only <suites>: development aid; final runs always run everything
 static int runSelfTest (double sr, bool quiet)
 {
     rows.clear();
-    suiteDelay (sr);
-    suitePhaseFreq (sr);
-    suiteLevels (sr);
-    suiteIndex (sr);
-    suiteTransients (sr);
-    suiteClicks (sr);
-    suiteStereo (sr);
-    suiteVerdictLogic();
-    suiteVerdictRenders (sr);
-    suiteHarness (sr);
+    auto on = [] (const char* s) { return g_only.empty() || g_only.find (s) != std::string::npos; };
+    if (on ("D")) suiteDelay (sr);
+    if (on ("P") || on ("F")) suitePhaseFreq (sr);
+    if (on ("L")) suiteLevels (sr);
+    if (on ("I")) suiteIndex (sr);
+    if (on ("O") || on ("A") || on ("T")) suiteTransients (sr);
+    if (on ("C")) suiteClicks (sr);
+    if (on ("S")) suiteStereo (sr);
+    if (on ("V")) { suiteVerdictLogic(); suiteVerdictRenders (sr); }
+    if (on ("H")) suiteHarness (sr);
+    if (on ("R")) suiteReferences (sr);
+    if (on ("W")) suiteFollow (sr);
     int fails = 0;
     for (const auto& r : rows) if (! r.pass) ++fails;
     if (! quiet)
@@ -931,6 +1008,7 @@ static int runReal (const juce::File& inDir, const std::string& outDir)
             }
             if (n < W) { summary << name << ",T1,not_run,,,,,\"shorter than one analysis window (" << num (n / sr, 2) << " s < 5.6 s)\"\n"; continue; }
             const std::vector<long> windows { 0, (n - W) / 2, n - W };
+            PairMetrics t1m; Vec t1out;
             for (bool follow : { false, true })
             {
                 const std::string cname = follow ? "T2" : "T1";
@@ -945,11 +1023,29 @@ static int runReal (const juce::File& inDir, const std::string& outDir)
                 std::string why; const bool st = stable (sols, why);
                 const auto m = pairMetrics (k, b, mono (first.out), sr);
                 const auto v = judgePair (m);
-                writePairJson (base + "/" + cname + "_metrics.json", cname, m, v, "status " + first.taStatus + "; stability " + why);
+                std::string followNote;
+                if (! follow) { t1m = m; t1out = mono (first.out); }
+                else
+                {
+                    const auto hitsK = detectHits (k, sr);
+                    const double resid = betweenResidualDb (t1out, mono (first.out), guardedBetweenMask (k.size(), hitsK, sr, 30.0));
+                    std::ofstream ph (base + "/T2_follow_per_hit.csv");
+                    ph << "onset_s,delay_vs_T1_ms,phase_vs_T1_deg,level_vs_T1_dB,index_before_dB,index_T1_dB,index_T2_dB\n";
+                    const auto ch = perHitChange (t1out, mono (first.out), hitsK, sr);
+                    for (size_t h = 0; h < ch.size(); ++h)
+                        ph << num (ch[h].onset / sr, 4) << "," << num (ch[h].delayMs, 4) << "," << num (ch[h].phaseDeg, 2) << "," << num (ch[h].levelDb, 3) << ","
+                           << (h < m.perHitBefore.size() ? num (m.perHitBefore[h], 3) : "") << "," << (h < t1m.perHitAfter.size() ? num (t1m.perHitAfter[h], 3) : "") << ","
+                           << (h < m.perHitAfter.size() ? num (m.perHitAfter[h], 3) : "") << "\n";
+                    const auto fv = judgeFollow (m, &t1m, resid);
+                    followNote = "; FOLLOW 4.3 " + std::string (fv.pass ? "pass" : "FAIL") + " share worse " + num (fv.shareWorse, 3)
+                               + " worst " + num (fv.worstDb, 2) + " dB, better than T1: " + (fv.betterThanStatic ? "yes" : "no")
+                               + ", between-hit residual vs T1 " + num (resid, 1) + " dB";
+                }
+                writePairJson (base + "/" + cname + "_metrics.json", cname, m, v, "status " + first.taStatus + "; stability " + why + followNote);
                 writeWav (base + "/" + cname + "_output.wav", first.out, sr);
                 summary << name << "," << cname << "," << v.result << "," << (practicallyUnchanged (m) ? "yes" : "no") << "," << num (m.idxHitAfter - m.idxHitBefore, 3)
                         << "," << first.taStatus << ",\"d " << num (first.ta.delayMs, 3) << " ms inv " << first.ta.invert << " rot " << num (first.ta.rotationDeg, 1) << "@" << num (first.taRotHz, 1)
-                        << "\",\"stable " << (st ? "yes" : "no") << " (" << why << ")\"\n";
+                        << "\",\"stable " << (st ? "yes" : "no") << " (" << why << ")" << followNote << "\"\n";
             }
             // baselines
             {
@@ -995,10 +1091,14 @@ int main (int argc, char** argv)
     if (mode == "selftest")
     {
         g_outDir = argv[2];
-        for (int i = 3; i < argc; ++i) if (std::string (argv[i]) == "--save-signals") g_saveSignals = true;
+        for (int i = 3; i < argc; ++i)
+        {
+            if (std::string (argv[i]) == "--save-signals") g_saveSignals = true;
+            if (std::string (argv[i]) == "--only" && i + 1 < argc) g_only = argv[++i];
+        }
         juce::File (g_outDir).createDirectory();
         g_signals.open (g_outDir + "/signals.csv");
-        g_signals << "name,fnv1a64_float32,samples,rate,params\n";
+        g_signals << "name,sha256_float32le,samples,rate,params\n";
         const int fails = runSelfTest (sr, false);
         writeRows (g_outDir + "/selftest_results.csv");
         std::map<std::string, std::pair<int, int>> bySuite;
@@ -1008,33 +1108,35 @@ int main (int argc, char** argv)
         std::cout << "TOTAL " << rows.size() << " checks, " << fails << " failed\n";
         return fails == 0 ? 0 : 1;
     }
-    if (mode == "debug")
+    if (mode == "stat")
     {
-        gen::KickSpec k;
-        const size_t n = (size_t) (4.0 * sr);
-        Vec y (n, 0.0); gen::addKick (y, sr, 0, 0.5, k, 3); gen::addKick (y, sr, n - (long) (0.1 * sr), 0.5, k, 4);
-        for (auto& h : detectHits (y, sr)) std::cout << "hit onset " << h.onset << " peak " << h.peak << " env " << h.peakEnv << std::endl;
-        const auto p = makePair (sr, 12.0, 9301, 0.4);
-        const auto conflict = scale (ref::delay (p.bass, 0.002 * sr, sr), -1.0);
-        const auto m = pairMetrics (p.kick, conflict, p.bass, sr);
-        for (auto& r : judgePair (m).reasons) std::cout << "reason: " << r << std::endl;
-        std::cout << "peakDrop " << m.peakDropDb << " attack " << m.attackSlowerMs << " pre " << m.preRiseDb << " hf " << m.maxHfDelta << " clicks " << m.newClicks << std::endl;
-        return 0;
+        juce::File (argv[2]).createDirectory();
+        return runStat (argv[2], sr);
     }
     if (mode == "mutants")
     {
         g_outDir = argv[2];
         juce::File (g_outDir).createDirectory();
-        std::ofstream f (g_outDir + "/mutants.csv");
+        // optional: a subset of mutants (to run several processes in parallel); files get a suffix
+        std::vector<std::string> all { "delay_sign", "phase_offset", "level_bias", "band_edge", "onset_late", "index_nowindow",
+                                       "click_thresh", "icc_abs", "freq_bias", "latency_off", "verdict_sign",
+                                       "welch_norm", "window_rect", "hit_window_short", "follow_delay_sign", "follow_phase_window" };
+        std::vector<std::string> pick;
+        for (int i = 3; i < argc; ++i) pick.push_back (argv[i]);
+        if (pick.empty()) pick = all;
+        const std::string suffix = (int) pick.size() == (int) all.size() ? "" : "_" + pick.front();
+        std::ofstream f (g_outDir + "/mutants" + suffix + ".csv");
         f << "mutant,checks,failed,killed,first_failures\n";
+        std::ofstream detail (g_outDir + "/mutants_detail" + suffix + ".csv");
+        detail << "mutant,suite,check,quantity,truth,measured\n";
         runSelfTest (sr, true);
         std::set<std::string> baseFail;
         for (const auto& r : rows) if (! r.pass) baseFail.insert (r.suite + "|" + r.id + "|" + r.quantity);
         f << "baseline,," << baseFail.size() << ",-,\"checks failing without any mutant (excluded from kill counting)\"" << std::endl;
         int survived = 0;
-        for (const char* m : { "delay_sign", "phase_offset", "level_bias", "band_edge", "onset_late", "index_nowindow",
-                               "click_thresh", "icc_abs", "freq_bias", "latency_off", "verdict_sign" })
+        for (const auto& mName : pick)
         {
+            const char* m = mName.c_str();
             mutant() = m;
             runSelfTest (sr, true);
             int fails = 0;
@@ -1042,7 +1144,10 @@ int main (int argc, char** argv)
             int shown = 0;
             for (const auto& r : rows)
                 if (! r.pass && ! baseFail.count (r.suite + "|" + r.id + "|" + r.quantity))
-                { ++fails; if (shown < 3) { first += r.suite + ":" + r.id + " / " + r.quantity + "; "; ++shown; } }
+                {
+                    ++fails; detail << m << "," << r.suite << ",\"" << r.id << "\",\"" << r.quantity << "\"," << r.truth << "," << r.measured << "\n";
+                    if (shown < 3) { first += r.suite + ":" + r.id + " / " + r.quantity + "; "; ++shown; }
+                }
             f << m << "," << rows.size() << "," << fails << "," << (fails > 0 ? "yes" : "NO") << ",\"" << first << "\"\n";
             std::cout << "mutant " << m << ": " << fails << " failed checks -> " << (fails > 0 ? "killed" : "SURVIVED") << "\n";
             if (fails == 0) ++survived;

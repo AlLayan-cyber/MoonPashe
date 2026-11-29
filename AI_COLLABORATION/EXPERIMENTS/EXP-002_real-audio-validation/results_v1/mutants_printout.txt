@@ -1,0 +1,12 @@
+mutant delay_sign: 54 failed checks -> killed
+mutant phase_offset: 10 failed checks -> killed
+mutant level_bias: 30 failed checks -> killed
+mutant band_edge: 0 failed checks -> SURVIVED
+mutant onset_late: 6 failed checks -> killed
+mutant index_nowindow: 0 failed checks -> SURVIVED
+mutant click_thresh: 1 failed checks -> killed
+mutant icc_abs: 4 failed checks -> killed
+mutant freq_bias: 5 failed checks -> killed
+mutant latency_off: 64 failed checks -> killed
+mutant verdict_sign: 5 failed checks -> killed
+SOME MUTANTS SURVIVED

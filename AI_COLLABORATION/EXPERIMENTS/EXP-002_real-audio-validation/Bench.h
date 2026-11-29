@@ -229,7 +229,7 @@ inline Welch welch (const Vec& x, const Vec& y, double sr)
     while (w.N > 4096 && w.N > x.size()) w.N >>= 1;       // short signals: shorter frames
     const size_t N = w.N, hop = N / 2;
     Vec win (N); double s2 = 0.0;
-    for (size_t i = 0; i < N; ++i) { win[i] = 0.5 - 0.5 * std::cos (2.0 * PI * (double) i / (double) N); s2 += win[i] * win[i]; }
+    for (size_t i = 0; i < N; ++i) { win[i] = mut ("window_rect") ? 1.0 : 0.5 - 0.5 * std::cos (2.0 * PI * (double) i / (double) N); s2 += win[i] * win[i]; }
     w.pxx.assign (N / 2 + 1, 0.0); w.pyy.assign (N / 2 + 1, 0.0); w.pxy.assign (N / 2 + 1, cd (0.0, 0.0));
     for (size_t start = 0; start + N <= x.size(); start += hop)
     {
@@ -245,7 +245,8 @@ inline Welch welch (const Vec& x, const Vec& y, double sr)
         }
         ++w.frames;
     }
-    const double norm = w.frames > 0 ? 1.0 / ((double) w.frames * (double) N * s2) : 0.0;
+    double norm = w.frames > 0 ? 1.0 / ((double) w.frames * (double) N * s2) : 0.0;
+    if (mut ("welch_norm")) norm *= 1.05;
     for (size_t k = 0; k <= N / 2; ++k) { w.pxx[k] *= norm; w.pyy[k] *= norm; w.pxy[k] *= norm; }
     return w;
 }
@@ -495,7 +496,7 @@ inline std::vector<char> hitMask (size_t n, const std::vector<Hit>& hits, double
     std::vector<char> m (n, 0);
     if (mut ("index_nowindow")) { std::fill (m.begin(), m.end(), 1); return m; }
     for (const auto& h : hits)
-        for (long i = h.onset - (long) (0.010 * sr); i < h.onset + (long) (0.150 * sr); ++i)
+        for (long i = h.onset - (long) (0.010 * sr); i < h.onset + (long) ((mut ("hit_window_short") ? 0.100 : 0.150) * sr); ++i)
             if (i >= 0 && i < (long) n) m[(size_t) i] = 1;
     return m;
 }

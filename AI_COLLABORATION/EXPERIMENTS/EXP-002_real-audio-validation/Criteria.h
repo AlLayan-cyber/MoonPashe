@@ -1,7 +1,7 @@
 // EXP-002: pair metrics (M1-M8) and the verdict rules of PROTOCOL.md section 4.
 // Thresholds live in one table (Thresholds) so that the report can print them verbatim.
 #pragma once
-#include "Bench.h"
+#include "BenchExtra.h"
 #include <map>
 #include <sstream>
 
@@ -22,6 +22,8 @@ struct Thresholds
     double unchangedM2Db      = 0.5, unchangedM4Db = 0.5, unchangedPeakDb = 0.3, unchangedAttackMs = 0.5;
     // 4.3 FOLLOW
     double followWorseDb      = 0.5, followMaxShareWorse = 0.10, followHardWorseDb = 2.0;
+    double followMaxBetweenResidualDb = -30.0;   // v2 proposal (not in protocol v1)
+    double followPhaseTolDeg  = 3.0, followDelayTolMs = 0.05;   // bench accuracy of perHitChange (v2)
     // 4.4 stereo
     double stereoMinGainDb    = 1.5, stereoProblemDb = -1.0, stereoMaxTimbreDb = 1.0, stereoMaxBalanceDb = 1.0,
            stereoMaxHfWidthDb = 1.0, stereoUnchangedDb = 0.2;
@@ -92,7 +94,7 @@ inline PairMetrics pairMetrics (const Vec& K, const Vec& B, const Vec& B2, doubl
         for (const auto& h : hits)
         {
             std::vector<char> one (K.size(), 0);
-            for (long i = h.onset - (long) (0.010 * sr); i < h.onset + (long) (0.150 * sr); ++i)
+            for (long i = h.onset - (long) (0.010 * sr); i < h.onset + (long) ((mut ("hit_window_short") ? 0.100 : 0.150) * sr); ++i)
                 if (i >= 0 && i < (long) K.size()) one[(size_t) i] = 1;
             m.perHitBefore.push_back (summationIndexDb (k, b, one, 1));
             m.perHitAfter.push_back (summationIndexDb (k, b2, one, 1));
@@ -229,9 +231,20 @@ inline bool practicallyUnchanged (const PairMetrics& m)
     return m.newClicks == 0;
 }
 
+// v2 proposal: how much FOLLOW changes the track BETWEEN hits, measured against the static
+// result T1: 10 log10( E[(B_follow - B_t1)^2] / E[B_t1^2] ) over the between-hits mask.
+// (The between-hits summation index is blind to this: the kick is nearly silent there.)
+inline double betweenResidualDb (const Vec& reference, const Vec& processed, const std::vector<char>& mask)
+{
+    double r = 0.0, e = 0.0;
+    for (size_t i = 0; i < reference.size(); ++i)
+        if (mask[i] == 0) { const double d = processed[i] - reference[i]; r += d * d; e += reference[i] * reference[i]; }
+    return e > 0.0 ? db10 (r / e) : NaN;
+}
+
 // 4.3 FOLLOW (relative to the unprocessed pair) and vs static T1
-struct FollowVerdict { double shareWorse = NaN, worstDb = NaN; bool pass = false, betterThanStatic = false; };
-inline FollowVerdict judgeFollow (const PairMetrics& follow, const PairMetrics* staticT1)
+struct FollowVerdict { double shareWorse = NaN, worstDb = NaN; bool pass = false, betterThanStatic = false, residualOk = true; };
+inline FollowVerdict judgeFollow (const PairMetrics& follow, const PairMetrics* staticT1, double betweenResidual = NaN)
 {
     const auto& t = thr();
     FollowVerdict f;
@@ -247,7 +260,8 @@ inline FollowVerdict judgeFollow (const PairMetrics& follow, const PairMetrics* 
     f.worstDb = worst;
     bool between = std::abs (follow.idxBetweenAfter - follow.idxBetweenBefore) <= t.unchangedM2Db;
     for (double d : follow.bassDelta) if (std::isfinite (d) && std::abs (d) > t.unchangedM4Db) between = false;
-    f.pass = n > 0 && f.shareWorse <= t.followMaxShareWorse && worst >= -t.followHardWorseDb && between;
+    f.residualOk = ! std::isfinite (betweenResidual) || betweenResidual <= t.followMaxBetweenResidualDb;
+    f.pass = n > 0 && f.shareWorse <= t.followMaxShareWorse && worst >= -t.followHardWorseDb && between && f.residualOk;
     if (staticT1 != nullptr)
         f.betterThanStatic = median (follow.perHitAfter) > median (staticT1->perHitAfter);
     return f;

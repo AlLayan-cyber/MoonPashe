@@ -1,0 +1,8 @@
+name,fnv1a64_float32,samples,rate,params
+D_white_seed1001,7a4ae9d4e5d0dd4b,192000,48000,"white rms 0.1, 4 s"
+D_mix_seed2002,254b0400b96a7345,576000,48000,"kick+bass 12 s"
+P_white_seed4004,aaf4aa1168705571,576000,48000,"white rms 0.1, 12 s"
+L_sines,edae5ba8331f8b60,576000,48000,"one sine per third-octave centre"
+I_pair_kick_7001,50b2bcc08d158806,576000,48000,"makePair seed, click 0"
+I_pair_kick_7002,5288c51accc74e4,576000,48000,"makePair seed, click 0"
+C_base,d7b9b672805c83c,288000,48000,"kick+bass+white -80 dBFS"

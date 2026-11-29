@@ -1,0 +1,13 @@
+mutant,checks,failed,killed,first_failures
+baseline,,1,-,"checks failing without any mutant (excluded from kill counting)"
+delay_sign,390,54,yes,"D:white d=1.000 / delay; D:white d=1.000 inv / delay; D:white d=-1.000 / delay; "
+phase_offset,390,10,yes,"P:rotation 0 deg, worst band 78.7 Hz / phase; P:rotation 30 deg, worst band 31.2 Hz / phase; P:rotation 90 deg, worst band 31.2 Hz / phase; "
+level_bias,390,30,yes,"L:sine 24.8 Hz / band level; L:sine 31.2 Hz / band level; L:sine 39.4 Hz / band level; "
+band_edge,390,0,NO,""
+onset_late,390,6,yes,"O:seed 8001 no click worst onset / onset; O:seed 8001 click worst onset / onset; O:seed 8002 no click worst onset / onset; "
+index_nowindow,390,0,NO,""
+click_thresh,390,1,yes,"C:3 single-sample clicks at +40 dB re HF rms / detected; "
+icc_abs,390,4,yes,"S:theta 150 a 1.0 / ICC; S:theta 150 a 0.5 / ICC; S:theta 180 a 1.0 / ICC; "
+freq_bias,390,5,yes,"F:1st-order all-pass fc 30.0 Hz / frequency; F:1st-order all-pass fc 47.3 Hz / frequency; F:1st-order all-pass fc 100.0 Hz / frequency; "
+latency_off,390,64,yes,"H:fake latency 0 extra 0 / residual delay (estimator); H:fake latency 0 extra 0 / null vs input shifted by extra; H:fake latency 0 extra 0 inv / residual delay (estimator); "
+verdict_sign,390,5,yes,"V:gain thr+0.01 / verdict; V:band loss (hit) thr-0.01 / verdict; V:bass timbre thr-0.01 / verdict; "
