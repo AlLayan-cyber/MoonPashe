@@ -2,6 +2,7 @@
 joined with the per-hit summation change of a configuration.
 
     python -I per_hit_notes.py <case run folder> <config, e.g. T1_w1>
+    python -I per_hit_notes.py <case run folder> T2_follow      (FOLLOW stage: F2 direction, F3 spread per note)
 
 Reads in_bass.wav (float32 WAV written by MoonPhaseValidate) and <config>_per_hit.csv.
 The dominant frequency is the peak of a Hann-windowed DFT scan 30-150 Hz in 0.5 Hz steps over
@@ -41,6 +42,25 @@ def dominant(x, sr, a, b):
 
 run, cfg = sys.argv[1], sys.argv[2]
 sr, bass = read_float_wav(os.path.join(run, 'in_bass.wav'))
+if cfg == 'T2_follow':
+    # FOLLOW (protocol v1.3, F2/F3): per bass note, the phase FOLLOW added on top of T1:
+    # median, spread (max-min), share of hits with the majority sign, and T2-T1 summation change
+    rows = list(csv.DictReader(open(os.path.join(run, 'T2_follow_per_hit.csv'))))
+    def note(f):
+        m = round(12 * math.log2(f / 440.0)) + 69
+        return ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][m % 12] + str(m // 12 - 1)
+    g = collections.OrderedDict()
+    for r in rows:
+        on = int(round(float(r['onset_s']) * sr))
+        f0 = dominant(bass, sr, on - int(0.010 * sr), on + int(0.150 * sr))
+        g.setdefault(note(f0), []).append((f0, float(r['phase_vs_T1_deg']), float(r['T2_minus_T1_dB']) if r['T2_minus_T1_dB'] else float('nan'), r['at_search_limit']))
+    print('| bass note | hits | FOLLOW phase vs T1: median, deg | spread max-min, deg | share with majority sign | median T2-T1 M2, dB | at search limit |')
+    print('|---|---|---|---|---|---|---|')
+    for k in sorted(g, key=lambda k: g[k][0][0]):
+        v = g[k]; ph = sorted(x[1] for x in v); dm = sorted(x[2] for x in v)
+        pos = sum(1 for x in ph if x > 0); share = max(pos, len(ph) - pos) / len(ph)
+        print(f"| {k} | {len(v)} | {ph[len(ph)//2]:+.1f} | {ph[-1]-ph[0]:.1f} | {share:.2f} | {dm[len(dm)//2]:+.2f} | {sum(1 for x in v if x[3]=='yes')} |")
+    sys.exit(0)
 rows = list(csv.DictReader(open(os.path.join(run, cfg + '_per_hit.csv'))))
 out = []
 for r in rows:

@@ -986,6 +986,7 @@ static void writePairJson (const std::string& path, const std::string& config, c
     f << "{\n \"config\": \"" << config << "\",\n \"hits\": " << m.hits
       << ",\n \"M2_hit_before_dB\": " << num (m.idxHitBefore, 4) << ", \"M2_hit_after_dB\": " << num (m.idxHitAfter, 4)
       << ",\n \"M2_between_before_dB\": " << num (m.idxBetweenBefore, 4) << ", \"M2_between_after_dB\": " << num (m.idxBetweenAfter, 4)
+      << ",\n \"M3_rms_20_150_dB\": " << num (m.m3Lf, 4) << ", \"M3_rms_broadband_dB\": " << num (m.m3Broad, 4)
       << ",\n \"band_fc\": " << arr (m.bandFc) << ",\n \"M2_band_hit_delta_dB\": " << arr (m.bandHitDelta)
       << ",\n \"M2_band_between_delta_dB\": " << arr (m.bandBetweenDelta) << ",\n \"M4_bass_delta_dB\": " << arr (m.bassDelta)
       << ",\n \"M4_band_level_re_strongest_dB\": " << arr (m.bassLevelRelDb) << ",\n \"M4_band_level_dB\": " << arr (m.bassLevelDb)
@@ -1011,6 +1012,8 @@ struct Profile
     double peakDrop = NaN, attackSlower = NaN, attackSlowerHf = NaN, peakDropHf = NaN, preRise = NaN;
     // spectral side effects
     double maxM4 = 0.0, maxM4Fc = NaN, maxM4Rel = NaN, maxM4Abs = NaN, maxM6 = 0.0; int clicks = 0;
+    int m4Over = 0, m4OverWeak = 0;                 // M4 bands over 0.5 dB, and how many of them are weak (< -40 dB re strongest) - F-3
+    double m3Lf = NaN, m3Broad = NaN;
     std::string verdictV1; bool unchanged42 = false;
 };
 
@@ -1034,28 +1037,34 @@ static Profile profileOf (const PairMetrics& m)
         if (std::isfinite (m.bassDelta[i]) && std::abs (m.bassDelta[i]) > std::abs (p.maxM4))
         { p.maxM4 = m.bassDelta[i]; p.maxM4Fc = m.bandFc[i]; p.maxM4Rel = m.bassLevelRelDb[i]; p.maxM4Abs = m.bassLevelDb[i]; }
     p.maxM6 = m.maxHfDelta; p.clicks = m.newClicks;
+    for (size_t i = 0; i < m.bassDelta.size(); ++i)
+        if (std::isfinite (m.bassDelta[i]) && std::abs (m.bassDelta[i]) > thr().maxBassTimbreDb)
+        { ++p.m4Over; if (m.bassLevelRelDb[i] < -40.0) ++p.m4OverWeak; }
+    p.m3Lf = m.m3Lf; p.m3Broad = m.m3Broad;
     p.verdictV1 = judgePair (m).result; p.unchanged42 = practicallyUnchanged (m);
     return p;
 }
 
 static void profileHeader (std::ofstream& f)
 {
-    f << "case,config,analysis_window_s,plugin_status,applied_delay_ms,applied_invert,applied_rotation_deg,applied_rotation_hz,"
-         "SUM_gain_hit_dB,SUM_gain_between_dB,SUM_worst_band_hit_dB,SUM_best_band_hit_dB,SUM_share_hits_better,SUM_share_hits_worse,"
+    f << "case,config,analysis_window_s,plugin_status,applied,candidate_delay_ms,candidate_invert,candidate_rotation_deg,candidate_rotation_hz,"
+         "SUM_gain_hit_dB,SUM_gain_between_dB,SUM_worst_band_hit_dB,SUM_best_band_hit_dB,SUM_share_hits_better,SUM_share_hits_worse,M3_rms_20_150_dB,M3_rms_broadband_dB,"
          "TR_peak_drop_dB,TR_attack_slower_ms,TR_attack_slower_above200Hz_ms,TR_peak_drop_above200Hz_dB,TR_pre_rise_dB,"
-         "SP_max_M4_dB,SP_max_M4_band_Hz,SP_max_M4_band_re_strongest_dB,SP_max_M4_band_level_dB,SP_max_M6_dB,SP_new_clicks,"
+         "SP_max_M4_dB,SP_max_M4_band_Hz,SP_max_M4_band_re_strongest_dB,SP_max_M4_band_level_dB,SP_M4_bands_over_0.5dB,SP_M4_over_in_weak_bands,SP_max_M6_dB,SP_new_clicks,"
          "v1_verdict,v1_unchanged_4_2,notes\n";
 }
 
 static void profileRow (std::ofstream& f, const std::string& cs, const std::string& cfg, double winS, const std::string& status,
                         const TaSolution* ta, double rotHz, const Profile& p, const std::string& notes)
 {
-    f << cs << "," << cfg << "," << (std::isfinite (winS) ? num (winS, 2) : "") << "," << status << ","
+    const bool applied = status == "Result" || status == "baseline";
+    f << cs << "," << cfg << "," << (std::isfinite (winS) ? num (winS, 2) : "") << "," << status << "," << (ta ? (applied ? "yes" : "no") : "") << ","
       << (ta ? num (ta->delayMs, 4) : "") << "," << (ta ? (ta->invert ? "1" : "0") : "") << "," << (ta ? num (ta->rotationDeg, 2) : "") << "," << (ta ? num (rotHz, 2) : "") << ","
       << num (p.gainHit, 3) << "," << num (p.gainBetween, 3) << "," << num (p.worstBandHit, 3) << "," << num (p.bestBandHit, 3) << ","
-      << num (p.shareHitsBetter, 3) << "," << num (p.shareHitsWorse, 3) << ","
+      << num (p.shareHitsBetter, 3) << "," << num (p.shareHitsWorse, 3) << "," << num (p.m3Lf, 3) << "," << num (p.m3Broad, 3) << ","
       << num (p.peakDrop, 3) << "," << num (p.attackSlower, 3) << "," << num (p.attackSlowerHf, 3) << "," << num (p.peakDropHf, 3) << "," << num (p.preRise, 3) << ","
-      << num (p.maxM4, 3) << "," << num (p.maxM4Fc, 1) << "," << num (p.maxM4Rel, 1) << "," << num (p.maxM4Abs, 1) << "," << num (p.maxM6, 3) << "," << p.clicks << ","
+      << num (p.maxM4, 3) << "," << num (p.maxM4Fc, 1) << "," << num (p.maxM4Rel, 1) << "," << num (p.maxM4Abs, 1) << "," << p.m4Over << "," << p.m4OverWeak << ","
+      << num (p.maxM6, 3) << "," << p.clicks << ","
       << p.verdictV1 << "," << (p.unchanged42 ? "yes" : "no") << ",\"" << notes << "\"\n";
 }
 
@@ -1155,7 +1164,8 @@ static int runReal (const juce::File& inDir, const std::string& outDir, const st
                 const auto mT1 = pairMetrics (k, b, t1out, sr), mT2 = pairMetrics (k, b, t2out, sr);
                 const auto mVsT1 = pairMetrics (k, t1out, t2out, sr);       // what FOLLOW adds on top of T1
                 const double resid = betweenResidualDb (t1out, t2out, guardedBetweenMask (k.size(), hits, sr, 30.0));
-                const auto fv = judgeFollow (mT2, &mT1, resid);
+                const auto fv = judgeFollow (mT2, &mT1);                    // binding 4.3 rules (protocol v1.3); residual reported separately
+                const bool residOk = std::isfinite (resid) && resid <= thr().followMaxBetweenResidualDb;
                 writePairJson (base + "/T2_metrics.json", "T2", mT2, judgePair (mT2), "status " + t2.taStatus);
                 writePairJson (base + "/T2_vs_T1_metrics.json", "T2 vs T1", mVsT1, judgePair (mVsT1), "reference = T1 output");
                 writeWav (base + "/T2_bass.wav", t2.out, sr);
@@ -1172,7 +1182,8 @@ static int runReal (const juce::File& inDir, const std::string& outDir, const st
                 profileRow (summary, name, "T1_w1", windows[0] / sr, t1[0].taStatus, &t1[0].ta, t1[0].taRotHz, profileOf (mT1), "reference for FOLLOW");
                 profileRow (summary, name, "T2", windows[0] / sr, t2.taStatus, &t2.ta, t2.taRotHz, profileOf (mT2),
                             "4.3 " + std::string (fv.pass ? "pass" : "FAIL") + "; share worse " + num (fv.shareWorse, 3) + "; worst " + num (fv.worstDb, 2)
-                            + " dB; better than T1 (median per hit): " + (fv.betterThanStatic ? "yes" : "no") + "; between-hit residual vs T1 " + num (resid, 1) + " dB (v1.1 proposal -30)");
+                            + " dB; better than T1 (median per hit): " + (fv.betterThanStatic ? "yes" : "no") + "; F-4 (info, not part of 4.3): between-hit residual vs T1 "
+                            + num (resid, 1) + " dB, " + (residOk ? "<= -30" : "> -30"));
                 profileRow (summary, name, "T2_vs_T1", NaN, "difference", nullptr, NaN, profileOf (mVsT1), "metrics with T1 output as the 'before' (what FOLLOW adds)");
             }
         }

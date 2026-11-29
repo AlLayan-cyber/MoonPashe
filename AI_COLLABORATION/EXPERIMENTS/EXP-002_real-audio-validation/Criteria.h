@@ -37,6 +37,7 @@ struct PairMetrics
 {
     int hits = 0;
     double idxHitBefore = NaN, idxHitAfter = NaN, idxBetweenBefore = NaN, idxBetweenAfter = NaN;
+    double m3Lf = NaN, m3Broad = NaN;                                      // M3 (v2.3): RMS change of the mono sum, 20-150 Hz and broadband, whole file (report only)
     std::vector<double> bandFc, bandHitDelta, bandBetweenDelta;           // M2 per third octave 20-250 (NaN = not judged)
     std::vector<double> bassDelta;                                         // M4 per third octave 20-250
     std::vector<double> bassLevelRelDb, bassLevelDb;                       // M4 context (v1.2, F-3): band level before, re strongest band and absolute (dB re full-scale mean square)
@@ -92,6 +93,8 @@ inline PairMetrics pairMetrics (const Vec& K, const Vec& B, const Vec& B2, doubl
         m.idxHitAfter = summationIndexDb (k, b2, mask, 1);
         m.idxBetweenBefore = summationIndexDb (k, b, mask, 0);
         m.idxBetweenAfter = summationIndexDb (k, b2, mask, 0);
+        m.m3Lf = db10 (meanSquare (add (k, b2)) / std::max (meanSquare (add (k, b)), 1e-300));
+        m.m3Broad = db10 (meanSquare (S2) / std::max (meanSquare (S), 1e-300));
         for (const auto& h : hits)
         {
             std::vector<char> one (K.size(), 0);
