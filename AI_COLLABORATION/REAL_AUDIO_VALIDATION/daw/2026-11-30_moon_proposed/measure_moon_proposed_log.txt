@@ -1,0 +1,5 @@
+kick   input/moon_kick_bass/kick.wav sha256(float32 mono) 5ef8abaccb4e963b869b5e13aff758ce82b5058fefa58af43cfcd318f52bfe8b
+before input/moon_kick_bass/bass.wav sha256(float32 mono) 1059b08c1560b5df0ace0d6b37232d8ab4cc65a87c57ae6caa407e56fd62a577
+after  runs/clips_2026-11-30/moon_bass_proposed_14.25ms_165deg.wav sha256(float32 mono) f19f83c99d29c5d55efdb66bfbc6230b75fc412e50a43b3fcdd1102ab9f74ec9
+bass after vs before: global shift 14.334 ms
+hits detected 24, 12.000 s, 48000 Hz
