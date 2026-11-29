@@ -1289,7 +1289,7 @@ static int realMain (int argc, char** argv)
         const std::string out = argv[3];
         juce::File (juce::String::fromUTF8 (out.c_str())).createDirectory();
         std::ofstream csv (out + "/groupproto.csv");
-        csv << "case,scope,scope_hits,rule,verdict,correction,scope_gain_dB,scope_worst_note,scope_worst_note_dB,song_gain_dB,song_worst_note,song_worst_note_dB,song_share_hits_worse,song_per_note\n";
+        csv << "case,scope,scope_hits,rule,verdict,correction,scope_gain_dB,scope_worst_note,scope_worst_note_dB,song_gain_dB,song_worst_note,song_worst_note_dB,song_share_hits_worse,song_click_drop_dB,song_punch_drop_dB,song_attack_slower_ms,song_transients_ok,song_transient_worst_note,song_per_note,notes\n";
         for (const auto& dir : inDir.findChildFiles (juce::File::findDirectories, false))
         {
             const std::string name = dir.getFileName().toStdString();
@@ -1305,20 +1305,25 @@ static int realMain (int argc, char** argv)
             const Vec k = mono (K), b = mono (B);
             std::cout << name << ": building (" << num (k.size() / sr, 1) << " s)..." << std::endl;
             const auto P = proto::build (k, b, sr);
+            proto::Transients TR;
             const double n = k.size() / sr, W = 5.6;
             std::vector<std::pair<std::string, std::pair<double, double>>> scopes { { "w1", { 0.0, W } }, { "w2", { (n - W) / 2, (n - W) / 2 + W } }, { "w3", { n - W, n } }, { "song", { 0.0, n + 1 } } };
             std::vector<size_t> all; for (size_t h = 0; h < P.onsetS.size(); ++h) all.push_back (h);
             for (auto& [sc, rg] : scopes)
             {
                 std::vector<size_t> hs; for (size_t h = 0; h < P.onsetS.size(); ++h) if (P.onsetS[h] >= rg.first && P.onsetS[h] < rg.second) hs.push_back (h);
-                for (int rule = 0; rule < 2; ++rule)
+                for (int rule = 0; rule < 3; ++rule)
                 {
-                    const auto d = rule == 0 ? proto::decideCurrent (P, hs) : proto::decideProposed (P, hs);
+                    std::string why;
+                    const auto d = rule == 0 ? proto::decideCurrent (P, hs) : rule == 1 ? proto::decideProposed (P, hs) : proto::decideProposedT (P, hs, TR, why);
                     const auto song = proto::evaluate (P, all, d.c);
+                    const auto tsong = TR.check (P, all, d.c);
                     std::string per; for (auto& [nn, v] : song.group) per += nn + " " + num (v, 2) + "; ";
-                    csv << name << "," << sc << "," << hs.size() << "," << (rule == 0 ? "current-like" : "proposed") << "," << d.verdict << ",\"" << proto::candStr (P, d.c) << "\","
+                    csv << name << "," << sc << "," << hs.size() << "," << (rule == 0 ? "current-like" : rule == 1 ? "proposed" : "proposed+transients") << "," << d.verdict << ",\"" << proto::candStr (P, d.c) << "\","
                         << num (d.inScope.total, 3) << "," << d.inScope.worstNote << "," << num (d.inScope.worstGroup, 3) << ","
-                        << num (song.total, 3) << "," << song.worstNote << "," << num (song.worstGroup, 3) << "," << num (song.shareWorse, 3) << ",\"" << per << "\"\n";
+                        << num (song.total, 3) << "," << song.worstNote << "," << num (song.worstGroup, 3) << "," << num (song.shareWorse, 3) << ","
+                        << num (-tsong.clickDrop, 3) << "," << num (-tsong.punchDrop, 3) << "," << num (tsong.attackSlower, 3) << "," << (tsong.ok ? "yes" : "no") << ",\"" << tsong.worst << "\",\""
+                        << per << "\",\"" << why << "\"\n";
                 }
             }
             // baseline per-note index of the song (what conflicts exist)
