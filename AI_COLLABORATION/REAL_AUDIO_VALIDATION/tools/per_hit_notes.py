@@ -54,12 +54,18 @@ if cfg == 'T2_follow':
         on = int(round(float(r['onset_s']) * sr))
         f0 = dominant(bass, sr, on - int(0.010 * sr), on + int(0.150 * sr))
         g.setdefault(note(f0), []).append((f0, float(r['phase_vs_T1_deg']), float(r['T2_minus_T1_dB']) if r['T2_minus_T1_dB'] else float('nan'), r['at_search_limit']))
-    print('| bass note | hits | FOLLOW phase vs T1: median, deg | spread max-min, deg | share with majority sign | median T2-T1 M2, dB | at search limit |')
-    print('|---|---|---|---|---|---|---|')
+    # a hit counts as "FOLLOW acted" when |phase vs T1| >= 1 deg; the sign share is computed over acting hits only
+    print('| bass note | hits | FOLLOW acted (abs phase >= 1 deg) | phase of acting hits: median, deg | spread of acting hits, deg | sign consistency of acting hits | median T2-T1 M2, dB | at search limit |')
+    print('|---|---|---|---|---|---|---|---|')
     for k in sorted(g, key=lambda k: g[k][0][0]):
-        v = g[k]; ph = sorted(x[1] for x in v); dm = sorted(x[2] for x in v)
-        pos = sum(1 for x in ph if x > 0); share = max(pos, len(ph) - pos) / len(ph)
-        print(f"| {k} | {len(v)} | {ph[len(ph)//2]:+.1f} | {ph[-1]-ph[0]:.1f} | {share:.2f} | {dm[len(dm)//2]:+.2f} | {sum(1 for x in v if x[3]=='yes')} |")
+        v = g[k]; dm = sorted(x[2] for x in v)
+        act = sorted(x[1] for x in v if abs(x[1]) >= 1.0)
+        if act:
+            pos = sum(1 for x in act if x > 0); share = max(pos, len(act) - pos) / len(act)
+            med, spr, sh = f"{act[len(act)//2]:+.1f}", f"{act[-1]-act[0]:.1f}", f"{share:.2f}"
+        else:
+            med, spr, sh = '-', '-', '-'
+        print(f"| {k} | {len(v)} | {len(act)} of {len(v)} | {med} | {spr} | {sh} | {dm[len(dm)//2]:+.2f} | {sum(1 for x in v if x[3]=='yes')} |")
     sys.exit(0)
 rows = list(csv.DictReader(open(os.path.join(run, cfg + '_per_hit.csv'))))
 out = []

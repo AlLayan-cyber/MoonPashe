@@ -1,0 +1,3 @@
+bruhti_bass_tuba: kick ../bruhti_full/0027 - bas.wav sha256 c71231341ff360517bef737b5bca28ef6a58eb09dcc1af3a567d1d4ee100e03d
+bruhti_bass_tuba: bass ../bruhti_full/0028 - туба.wav sha256 15c17663f27882a22fcc8735908cb58c4ba2ba19399a448f3cd536153a529b07
+bruhti_bass_tuba: 47.179 s, 48000 Hz, hits detected 141

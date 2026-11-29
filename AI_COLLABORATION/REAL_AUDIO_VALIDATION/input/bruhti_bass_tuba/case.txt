@@ -1,0 +1,3 @@
+# outside the designed use: the reference (kick role) is the bass
+kick=../bruhti_full/0027 - bas.wav
+bass=../bruhti_full/0028 - туба.wav
