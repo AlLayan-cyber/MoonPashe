@@ -748,6 +748,7 @@ struct PluginResult
     Stereo out; int latency = 0;
     std::string taStatus = "-", scStatus = "-";
     TaSolution ta; double taRotHz = 0.0;
+    double analysisFedSeconds = 0.0;      // v2.4: how much material the analysis actually received
     std::vector<double> scRot;
 };
 
@@ -808,6 +809,22 @@ static PluginResult runPlugin (const PluginSetup& s, const Stereo& main, const S
         if (s.analyseSC) p->requestStereoAnalysis();
         const long len = std::min ((long) main.l.size() - s.analysisFrom, (long) (5.6 * sr));
         renderThrough (*p, main, sc, sr, s.analysisFrom, len, false);
+        // v2.4: like a host that keeps playing - while a capture is still running, feed the following
+        // material in 0.5 s portions up to the end of the file (v2.3 stopped after 5.6 s and reported
+        // "Capturing(unfinished)" when the capture had paused, e.g. 4.96 of 5.0 s on bruhti_kick_tuba)
+        long fed = len;
+        auto capturing = [&]
+        {
+            return (s.analyseTA && p->getTrackAlignAnalysis().status == moonphase::AnalysisStatus::Capturing)
+                || (s.analyseSC && p->getStereoAnalysis().status == moonphase::StereoAnalysisStatus::Capturing);
+        };
+        while (capturing() && s.analysisFrom + fed < (long) main.l.size())
+        {
+            const long more = std::min ((long) (0.5 * sr), (long) main.l.size() - s.analysisFrom - fed);
+            renderThrough (*p, main, sc, sr, s.analysisFrom + fed, more, false);
+            fed += more;
+        }
+        r.analysisFedSeconds = (double) fed / sr;
         for (int i = 0; i < 600; ++i)
         {
             p->runPendingAnalysis();
@@ -822,6 +839,8 @@ static PluginResult runPlugin (const PluginSetup& s, const Stereo& main, const S
         {
             const auto v = p->getTrackAlignAnalysis();
             r.taStatus = taStatusName (v.status);
+            if (v.status == moonphase::AnalysisStatus::Capturing || v.status == moonphase::AnalysisStatus::WaitingForAudio)
+                r.taStatus += " captured " + num (v.capturedSeconds, 2) + " of " + num (v.totalSeconds, 1) + " s";
             r.ta.valid = v.status == moonphase::AnalysisStatus::Result;
             r.ta.delayMs = v.result.delayMs; r.ta.invert = v.result.invert; r.ta.rotationDeg = v.result.rotationDeg; r.taRotHz = v.result.rotationHz;
             p->applyTrackAlignResult();
@@ -1138,7 +1157,7 @@ static int runReal (const juce::File& inDir, const std::string& outDir, const st
                     writeWav (base + "/" + cfgName + "_bass.wav", t1[w].out, sr);
                     writeWav (base + "/" + cfgName + "_sum.wav", sumOf (K, t1[w].out), sr);
                     profileRow (summary, name, cfgName, windows[w] / sr, t1[w].taStatus, &t1[w].ta, t1[w].taRotHz, profileOf (m),
-                                "stability of the 3 analyses: " + std::string (st ? "stable" : "NOT stable") + " (" + why + ")");
+                                "analysis fed " + num (t1[w].analysisFedSeconds, 1) + " s; stability of the 3 analyses: " + std::string (st ? "stable" : "NOT stable") + " (" + why + ")");
                 }
                 {
                     const auto m = pairMetrics (k, b, scale (b, -1.0), sr);
