@@ -5,6 +5,10 @@
 Writes the file directly (no console pipe), so non-Latin file names are stored correctly.
 """
 import hashlib, os, struct, sys
+try:
+    sys.stdout.reconfigure(errors='replace')
+except Exception:
+    pass
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'input')
 rows = []

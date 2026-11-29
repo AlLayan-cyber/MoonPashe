@@ -9,6 +9,10 @@ The dominant frequency is the peak of a Hann-windowed DFT scan 30-150 Hz in 0.5 
 the hit window [onset - 10 ms, onset + 150 ms]. Descriptive only (no decision is based on it).
 """
 import csv, math, struct, sys, os, collections
+try:
+    sys.stdout.reconfigure(errors='replace')
+except Exception:
+    pass
 
 def read_float_wav(path):
     b = open(path, 'rb').read()

@@ -1,0 +1,5 @@
+kick   input\bruhti_full\0019 - бочка.wav sha256(float32 mono) 221f8fa42b8b19c05f9796e9997555dc12faf5bce0d35bc6285f878da5493304
+before runs\2026-11-29_2231_kit-a536fd79_TA_bruhti_kick_bass\bruhti_kick_bass\in_bass.wav sha256(float32 mono) c71231341ff360517bef737b5bca28ef6a58eb09dcc1af3a567d1d4ee100e03d
+after  runs\2026-11-29_2231_kit-a536fd79_TA_bruhti_kick_bass\bruhti_kick_bass\T1_w1_bass.wav sha256(float32 mono) f82fb01b05afdcaa5929ba390b64eb6bc20447942e617a5a7cff2669c539a562
+bass after vs before: global shift -6.180 ms
+hits detected 89, 47.179 s, 48000 Hz

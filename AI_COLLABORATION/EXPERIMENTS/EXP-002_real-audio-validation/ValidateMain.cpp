@@ -1188,6 +1188,11 @@ static int runReal (const juce::File& inDir, const std::string& outDir, const st
                 writePairJson (base + "/T2_metrics.json", "T2", mT2, judgePair (mT2), "status " + t2.taStatus);
                 writePairJson (base + "/T2_vs_T1_metrics.json", "T2 vs T1", mVsT1, judgePair (mVsT1), "reference = T1 output");
                 writeWav (base + "/T2_bass.wav", t2.out, sr);
+                // v2.5 (kit): the FOLLOW folder is self-contained for listening and per-note analysis
+                writeWav (base + "/in_bass.wav", B, sr);
+                writeWav (base + "/in_sum.wav", sumOf (K, B), sr);
+                writeWav (base + "/T1_w1_bass.wav", t1[0].out, sr);
+                writeWav (base + "/T1_w1_sum.wav", sumOf (K, t1[0].out), sr);
                 writeWav (base + "/T2_sum.wav", sumOf (K, t2.out), sr);
                 std::ofstream ph (base + "/T2_follow_per_hit.csv");
                 ph << "hit,onset_s,delay_vs_T1_ms,phase_vs_T1_deg,level_vs_T1_dB,index_original_dB,index_T1_dB,index_T2_dB,T2_minus_T1_dB,at_search_limit\n";
@@ -1224,7 +1229,30 @@ static int runReal (const juce::File& inDir, const std::string& outDir, const st
 }
 
 //==============================================================================
+#if JUCE_WINDOWS
+extern "C" __declspec(dllimport) wchar_t* __stdcall GetCommandLineW();
+extern "C" __declspec(dllimport) wchar_t** __stdcall CommandLineToArgvW (const wchar_t*, int*);
+#endif
+// v2.5 (kit): command-line arguments as Unicode. On Windows main() receives them in the ANSI code page,
+// so a path like "0019 - бочка.wav" was garbled and the program aborted.
+static juce::String argU (char** argv, int i)
+{
+#if JUCE_WINDOWS
+    int n = 0;
+    if (auto** w = CommandLineToArgvW (GetCommandLineW(), &n); w != nullptr && i < n)
+        return juce::String (w[i]);
+#endif
+    return juce::String::fromUTF8 (argv[i]);
+}
+
+static int realMain (int argc, char** argv);
 int main (int argc, char** argv)
+{
+    try { return realMain (argc, argv); }
+    catch (const std::exception& e) { std::cout << "ERROR: " << e.what() << "\n"; return 4; }
+}
+
+static int realMain (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI juceInit;
     if (argc < 3) { std::cout << "usage: MoonPhaseValidate selftest <outDir> [--save-signals] | mutants <outDir> [names] | stat <outDir> | run <inputDir> <outDir> --stage TA|FOLLOW|STEREO [--case name]\n"; return 2; }
@@ -1252,12 +1280,49 @@ int main (int argc, char** argv)
         std::cout << "TOTAL " << rows.size() << " checks, " << fails << " failed\n";
         return fails == 0 ? 0 : 1;
     }
+    if (mode == "measure" && argc >= 6)
+    {
+        // v2.5 (kit): measure a render made OUTSIDE the bench (e.g. bounced from a DAW) with the same metrics:
+        //   measure <kick.wav> <bass_before.wav> <bass_after.wav> <outDir> [label]
+        // Writes <outDir>/measure_<label>_metrics.json, _per_hit.csv and profile_measure.csv (three axes).
+        double r1 = 0, r2 = 0, r3 = 0;
+        const auto K = loadWav (juce::File (argU (argv, 2)), r1);
+        const auto B = loadWav (juce::File (argU (argv, 3)), r2);
+        const auto B2 = loadWav (juce::File (argU (argv, 4)), r3);
+        const std::string out = argv[5], label = argc >= 7 ? argv[6] : "daw";
+        juce::File (juce::String::fromUTF8 (out.c_str())).createDirectory();
+        std::ofstream log (out + "/measure_" + label + "_log.txt");
+        log << "kick   " << argv[2] << " sha256(float32 mono) " << sha256Signal (mono (K)) << "\n";
+        log << "before " << argv[3] << " sha256(float32 mono) " << sha256Signal (mono (B)) << "\n";
+        log << "after  " << argv[4] << " sha256(float32 mono) " << sha256Signal (mono (B2)) << "\n";
+        if (r1 != r2 || r1 != r3) { log << "ERROR: sample rates differ\n"; std::cout << "ERROR: sample rates differ\n"; return 3; }
+        size_t n = std::min ({ K.l.size(), B.l.size(), B2.l.size() });
+        const size_t nMax = std::max ({ K.l.size(), B.l.size(), B2.l.size() });
+        if (nMax - n > (size_t) (0.01 * r1)) log << "WARNING: lengths differ by " << num ((nMax - n) / r1, 3) << " s; measured over the common " << num (n / r1, 3) << " s\n";
+        auto cut = [n] (Vec v) { v.resize (n); return v; };
+        const Vec k = cut (mono (K)), b = cut (mono (B)), b2 = cut (mono (B2));
+        const auto m = pairMetrics (k, b, b2, r1);
+        // alignment sanity: a DAW bounce without delay compensation shows up as a large global shift
+        std::string note = "bass after vs before: global shift " + num (m.bassShiftMs, 3) + " ms";
+        if (std::abs (m.bassShiftMs) > 25.0)
+            note += " - WARNING: larger than any TRACK ALIGN correction (+-15/30 ms); check that the DAW compensated the plugin latency and that both files start at the same point";
+        log << note << "\n";
+        const auto hits = detectHits (k, r1);
+        log << "hits detected " << hits.size() << ", " << num (n / r1, 3) << " s, " << r1 << " Hz\n";
+        writePairJson (out + "/measure_" + label + "_metrics.json", "measure " + label, m, judgePair (m), note);
+        writePerHit (out + "/measure_" + label + "_per_hit.csv", m, hits, r1);
+        std::ofstream prof (out + "/profile_measure_" + label + ".csv");
+        profileHeader (prof);
+        profileRow (prof, label, "external render", NaN, "external", nullptr, NaN, profileOf (m), note);
+        std::cout << "measured: " << out << "\n" << note << "\n";
+        return 0;
+    }
     if (mode == "clickdiag" && argc >= 4)
     {
         // clickdiag <before.wav> <after.wav> : every "new click" of after vs before (after removing the global shift),
         // with the frame level of after and of before at the same place, relative to their local medians.
         double r1 = 0, r2 = 0;
-        const auto A = loadWav (juce::File (juce::String::fromUTF8 (argv[2])), r1), Bw = loadWav (juce::File (juce::String::fromUTF8 (argv[3])), r2);
+        const auto A = loadWav (juce::File (argU (argv, 2)), r1), Bw = loadWav (juce::File (argU (argv, 3)), r2);
         const Vec a = mono (A), b = mono (Bw);
         const auto d = estimateDelay (a, b, r1, 40.0);
         const auto as = ref::delay (a, d.delaySamples, r1);          // fractional, exact shift for the comparison
@@ -1337,7 +1402,7 @@ int main (int argc, char** argv)
             else if (std::string (argv[i]) == "--case" && i + 1 < argc) only = argv[++i];
         }
         juce::File (argv[3]).createDirectory();
-        return runReal (juce::File (juce::String::fromUTF8 (argv[2])), argv[3], stage, only);
+        return runReal (juce::File (argU (argv, 2)), argv[3], stage, only);
     }
     std::cout << "unknown mode\n";
     return 2;
