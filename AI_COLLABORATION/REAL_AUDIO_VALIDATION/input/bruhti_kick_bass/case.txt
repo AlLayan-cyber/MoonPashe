@@ -1,0 +1,2 @@
+kick=../bruhti_full/0019 - бочка.wav
+bass=../bruhti_full/0027 - bas.wav

@@ -1,0 +1,52 @@
+mutant,suite,check,quantity,truth,measured
+window_rect,F,"1st-order all-pass fc 100.0 Hz","frequency",100.000000,98.771433
+window_rect,F,"1st-order all-pass fc 250.0 Hz","frequency",250.000000,248.220005
+window_rect,L,"sine 31.2 Hz","band level",-12.010300,-12.118717
+window_rect,L,"sine 39.4 Hz","band level",-15.010300,-15.039041
+window_rect,L,"sine 49.6 Hz","band level",-18.010300,-17.894046
+window_rect,L,"sine 62.5 Hz","band level",-21.010300,-20.930106
+window_rect,L,"sine 78.7 Hz","band level",-24.010300,-23.898176
+window_rect,L,"sine 99.2 Hz","band level",-27.010300,-26.866230
+window_rect,L,"sine 125.0 Hz","band level",-30.010300,-29.729587
+window_rect,L,"sine 157.5 Hz","band level",-33.010300,-32.611551
+window_rect,L,"sine 198.4 Hz","band level",-36.010300,-35.513502
+window_rect,L,"sine 250.0 Hz","band level",-39.010300,-38.330249
+window_rect,L,"sine 315.0 Hz","band level",-42.010300,-40.756042
+window_rect,L,"sine 396.9 Hz","band level",-45.010300,-43.270882
+window_rect,L,"sine 500.0 Hz","band level",-48.010300,-45.533555
+window_rect,L,"sine 630.0 Hz","band level",-51.010300,-47.426759
+window_rect,L,"sine 793.7 Hz","band level",-54.010300,-48.700428
+window_rect,L,"sine 1000.0 Hz","band level",-57.010300,-49.372828
+window_rect,L,"sine 1259.9 Hz","band level",-60.010300,-48.830393
+window_rect,L,"sine 1587.4 Hz","band level",-63.010300,-44.880742
+window_rect,L,"sine 16000.0 Hz","band level",-36.010300,-35.990194
+window_rect,L,"band 125 Hz: sine at 108.0 Hz (outside nominal edge by 3 %)","counted in band",no,partly (-17.5 dB)
+window_rect,L,"band 125 Hz: sine at 144.5 Hz (outside nominal edge by 3 %)","counted in band",no,partly (-19.8 dB)
+hit_window_short,I,"seed 7102 hit windows (all hits)","index",0.237358,0.362216
+hit_window_short,I,"seed 7001 worst hit","per-hit index",-1.205977,-2.344070
+hit_window_short,I,"seed 7002 worst hit","per-hit index",-0.186390,-0.760179
+follow_delay_sign,W,"delay per hit #1 (0.25 ms)","delay",0.250000,-0.253193
+follow_delay_sign,W,"delay per hit #1 (0.25 ms)","direction",later,earlier
+follow_delay_sign,W,"delay per hit #2 (0.50 ms)","delay",0.500000,-0.495682
+follow_delay_sign,W,"delay per hit #2 (0.50 ms)","direction",later,earlier
+follow_delay_sign,W,"delay per hit #3 (1.00 ms)","delay",1.000000,-1.011576
+follow_delay_sign,W,"delay per hit #3 (1.00 ms)","direction",later,earlier
+follow_delay_sign,W,"delay per hit #4 (2.00 ms)","delay",2.000000,-1.998109
+follow_delay_sign,W,"delay per hit #4 (2.00 ms)","direction",later,earlier
+follow_delay_sign,W,"delay per hit #5 (-0.50 ms)","delay",-0.500000,0.498001
+follow_delay_sign,W,"delay per hit #5 (-0.50 ms)","direction",earlier,later
+follow_delay_sign,W,"delay per hit #6 (-1.00 ms)","delay",-1.000000,0.995489
+follow_delay_sign,W,"delay per hit #6 (-1.00 ms)","direction",earlier,later
+follow_delay_sign,W,"delay per hit #7 (-2.00 ms)","delay",-2.000000,2.001583
+follow_delay_sign,W,"delay per hit #7 (-2.00 ms)","direction",earlier,later
+follow_delay_sign,W,"delay per hit #8 (2.90 ms)","delay",2.900000,-2.897963
+follow_delay_sign,W,"delay per hit #8 (2.90 ms)","direction",later,earlier
+follow_delay_sign,W,"delay per hit #10 (-2.90 ms)","delay",-2.900000,2.855477
+follow_delay_sign,W,"delay per hit #10 (-2.90 ms)","direction",earlier,later
+follow_delay_sign,W,"delay per hit #11 (0.10 ms)","delay",0.100000,-0.114459
+follow_delay_sign,W,"delay per hit #11 (0.10 ms)","direction",later,earlier
+follow_delay_sign,W,"delay per hit #12 (-0.10 ms)","delay",-0.100000,0.106686
+follow_delay_sign,W,"delay per hit #12 (-0.10 ms)","direction",earlier,later
+follow_delay_sign,W,"delay per hit #13 (1.50 ms)","delay",1.500000,-1.454998
+follow_delay_sign,W,"delay per hit #13 (1.50 ms)","direction",later,earlier
+follow_phase_window,W,"rotation per hit #8 (179 deg)","direction",+,-

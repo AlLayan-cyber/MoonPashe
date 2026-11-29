@@ -1,0 +1,524 @@
+  ok   D | white d=0.000 | delay | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000
+  ok   D | white d=0.000 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | white d=0.000 | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=0.000 inv | delay | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000
+  ok   D | white d=0.000 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | white d=0.000 inv | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=1.000 | delay | truth 1.000000 | measured 0.999999 | err 0.000001 / tol 0.100000
+  ok   D | white d=1.000 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | white d=1.000 | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=1.000 inv | delay | truth 1.000000 | measured 0.999999 | err 0.000001 / tol 0.100000
+  ok   D | white d=1.000 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | white d=1.000 inv | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=-1.000 | delay | truth -1.000000 | measured -0.999999 | err 0.000001 / tol 0.100000
+  ok   D | white d=-1.000 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | white d=-1.000 | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=-1.000 inv | delay | truth -1.000000 | measured -0.999999 | err 0.000001 / tol 0.100000
+  ok   D | white d=-1.000 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | white d=-1.000 inv | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=0.500 | delay | truth 0.500000 | measured 0.500000 | err 0.000000 / tol 0.100000
+  ok   D | white d=0.500 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | white d=0.500 | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=0.500 inv | delay | truth 0.500000 | measured 0.500000 | err 0.000000 / tol 0.100000
+  ok   D | white d=0.500 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | white d=0.500 inv | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=-0.500 | delay | truth -0.500000 | measured -0.500001 | err 0.000001 / tol 0.100000
+  ok   D | white d=-0.500 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | white d=-0.500 | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=-0.500 inv | delay | truth -0.500000 | measured -0.500001 | err 0.000001 / tol 0.100000
+  ok   D | white d=-0.500 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | white d=-0.500 inv | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=0.001 | delay | truth 0.001000 | measured 0.001000 | err 0.000000 / tol 0.100000
+  ok   D | white d=0.001 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | white d=0.001 | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=0.001 inv | delay | truth 0.001000 | measured 0.001000 | err 0.000000 / tol 0.100000
+  ok   D | white d=0.001 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | white d=0.001 inv | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=0.999 | delay | truth 0.999000 | measured 0.998999 | err 0.000001 / tol 0.100000
+  ok   D | white d=0.999 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | white d=0.999 | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=0.999 inv | delay | truth 0.999000 | measured 0.998999 | err 0.000001 / tol 0.100000
+  ok   D | white d=0.999 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | white d=0.999 inv | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=13.370 | delay | truth 13.370000 | measured 13.369980 | err 0.000020 / tol 0.100000
+  ok   D | white d=13.370 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | white d=13.370 | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=13.370 inv | delay | truth 13.370000 | measured 13.369980 | err 0.000020 / tol 0.100000
+  ok   D | white d=13.370 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | white d=13.370 inv | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=-240.250 | delay | truth -240.250000 | measured -240.250002 | err 0.000002 / tol 0.100000
+  ok   D | white d=-240.250 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | white d=-240.250 | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=-240.250 inv | delay | truth -240.250000 | measured -240.250002 | err 0.000002 / tol 0.100000
+  ok   D | white d=-240.250 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | white d=-240.250 inv | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=479.900 | delay | truth 479.900000 | measured 479.899987 | err 0.000013 / tol 0.100000
+  ok   D | white d=479.900 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | white d=479.900 | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | white d=479.900 inv | delay | truth 479.900000 | measured 479.899987 | err 0.000013 / tol 0.100000
+  ok   D | white d=479.900 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | white d=479.900 inv | status | truth ok | measured ok | err 0.000000 / tol 0.000000
+  ok   D | LF mix d=0.00 ms | delay | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.020000
+  ok   D | LF mix d=0.00 ms | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | LF mix d=0.00 ms inv | delay | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.020000
+  ok   D | LF mix d=0.00 ms inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | LF mix d=0.30 ms | delay | truth 0.300000 | measured 0.300000 | err 0.000000 / tol 0.020000
+  ok   D | LF mix d=0.30 ms | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | LF mix d=0.30 ms inv | delay | truth 0.300000 | measured 0.300000 | err 0.000000 / tol 0.020000
+  ok   D | LF mix d=0.30 ms inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | LF mix d=-2.10 ms | delay | truth -2.100000 | measured -2.100015 | err 0.000015 / tol 0.020000
+  ok   D | LF mix d=-2.10 ms | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | LF mix d=-2.10 ms inv | delay | truth -2.100000 | measured -2.100015 | err 0.000015 / tol 0.020000
+  ok   D | LF mix d=-2.10 ms inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | LF mix d=4.70 ms | delay | truth 4.700000 | measured 4.699202 | err 0.000798 / tol 0.020000
+  ok   D | LF mix d=4.70 ms | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | LF mix d=4.70 ms inv | delay | truth 4.700000 | measured 4.699202 | err 0.000798 / tol 0.020000
+  ok   D | LF mix d=4.70 ms inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | LF mix d=9.50 ms | delay | truth 9.500000 | measured 9.499626 | err 0.000374 / tol 0.020000
+  ok   D | LF mix d=9.50 ms | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   D | LF mix d=9.50 ms inv | delay | truth 9.500000 | measured 9.499626 | err 0.000374 / tol 0.020000
+  ok   D | LF mix d=9.50 ms inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   D | white SNR10 d=7.25 seed 3000 | delay | truth 7.250000 | measured 7.248229 | err 0.001771 / tol 0.250000
+  ok   D | white SNR10 d=7.25 seed 3001 | delay | truth 7.250000 | measured 7.249608 | err 0.000392 / tol 0.250000
+  ok   D | white SNR10 d=7.25 seed 3002 | delay | truth 7.250000 | measured 7.250398 | err 0.000398 / tol 0.250000
+  ok   D | white SNR10 d=7.25 seed 3003 | delay | truth 7.250000 | measured 7.250241 | err 0.000241 / tol 0.250000
+  ok   D | white SNR10 d=7.25 seed 3004 | delay | truth 7.250000 | measured 7.249533 | err 0.000467 / tol 0.250000
+  ok   D | beyond range (15 ms, max 10) | status | truth out_of_range | measured out_of_range | err 0.000000 / tol 0.000000
+  ok   D | silent output | status | truth silent | measured silent | err 0.000000 / tol 0.000000
+  ok   D | silent input | status | truth silent | measured silent | err 0.000000 / tol 0.000000
+  ok   D | pure 55 Hz sine, 3 ms (period 18.2 ms) | status | truth ambiguous | measured ambiguous | err 0.000000 / tol 0.000000 | peak ratio 1.095
+  ok   P | rotation 0 deg, worst band 62.5 Hz | phase | truth 0.000000 | measured -0.000000 | err 0.000000 / tol 0.500000
+  ok   P | rotation 30 deg, worst band 31.2 Hz | phase | truth 30.000000 | measured 30.000003 | err 0.000003 / tol 0.500000
+  ok   P | rotation 90 deg, worst band 31.2 Hz | phase | truth 90.000000 | measured 90.000024 | err 0.000024 / tol 0.500000
+  ok   P | rotation -90 deg, worst band 31.2 Hz | phase | truth -90.000000 | measured -89.999976 | err 0.000024 / tol 0.500000
+  ok   P | rotation 179 deg, worst band 31.2 Hz | phase | truth 179.000000 | measured 179.000000 | err 0.000000 / tol 0.500000
+  ok   P | rotation -179 deg, worst band 31.2 Hz | phase | truth -179.000000 | measured -179.000000 | err 0.000000 / tol 0.500000
+  ok   P | rotation 180 deg, worst band 62.5 Hz | phase | truth 180.000000 | measured 180.000000 | err 0.000000 / tol 0.500000
+  ok   P | rotation 60 deg + noise SNR 20 dB seed 5000 | phase | truth 60.000000 | measured 60.661971 | err 0.661971 / tol 3.000000 | coherence 0.990
+  ok   P | rotation 60 deg + noise SNR 20 dB seed 5001 | phase | truth 60.000000 | measured 59.429576 | err 0.570424 / tol 3.000000 | coherence 0.989
+  ok   P | rotation 60 deg + noise SNR 20 dB seed 5002 | phase | truth 60.000000 | measured 59.215983 | err 0.784017 / tol 3.000000 | coherence 0.988
+  ok   F | 1st-order all-pass fc 30.0 Hz | frequency | truth 30.000000 | measured 30.000880 | err 0.000880 / tol 0.150000
+  ok   F | 1st-order all-pass fc 47.3 Hz | frequency | truth 47.300000 | measured 47.284233 | err 0.015767 / tol 0.236500
+  ok   F | 1st-order all-pass fc 100.0 Hz | frequency | truth 100.000000 | measured 99.988729 | err 0.011271 / tol 0.500000
+  ok   F | 1st-order all-pass fc 250.0 Hz | frequency | truth 250.000000 | measured 249.955697 | err 0.044303 / tol 1.250000
+  ok   F | 1st-order all-pass fc 1000.0 Hz | frequency | truth 1000.000000 | measured 999.971157 | err 0.028843 / tol 5.000000
+  ok   L | sine 24.8 Hz | band level | truth -9.010300 | measured -9.010319 | err 0.000019 / tol 0.020000
+  ok   L | sine 31.2 Hz | band level | truth -12.010300 | measured -12.010337 | err 0.000037 / tol 0.020000
+  ok   L | sine 39.4 Hz | band level | truth -15.010300 | measured -15.010276 | err 0.000024 / tol 0.020000
+  ok   L | sine 49.6 Hz | band level | truth -18.010300 | measured -18.010287 | err 0.000013 / tol 0.020000
+  ok   L | sine 62.5 Hz | band level | truth -21.010300 | measured -21.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 78.7 Hz | band level | truth -24.010300 | measured -24.010299 | err 0.000001 / tol 0.020000
+  ok   L | sine 99.2 Hz | band level | truth -27.010300 | measured -27.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 125.0 Hz | band level | truth -30.010300 | measured -30.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 157.5 Hz | band level | truth -33.010300 | measured -33.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 198.4 Hz | band level | truth -36.010300 | measured -36.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 250.0 Hz | band level | truth -39.010300 | measured -39.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 315.0 Hz | band level | truth -42.010300 | measured -42.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 396.9 Hz | band level | truth -45.010300 | measured -45.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 500.0 Hz | band level | truth -48.010300 | measured -48.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 630.0 Hz | band level | truth -51.010300 | measured -51.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 793.7 Hz | band level | truth -54.010300 | measured -54.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 1000.0 Hz | band level | truth -57.010300 | measured -57.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 1259.9 Hz | band level | truth -60.010300 | measured -60.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 1587.4 Hz | band level | truth -63.010300 | measured -63.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 2000.0 Hz | band level | truth -9.010300 | measured -9.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 2519.8 Hz | band level | truth -12.010300 | measured -12.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 3174.8 Hz | band level | truth -15.010300 | measured -15.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 4000.0 Hz | band level | truth -18.010300 | measured -18.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 5039.7 Hz | band level | truth -21.010300 | measured -21.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 6349.6 Hz | band level | truth -24.010300 | measured -24.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 8000.0 Hz | band level | truth -27.010300 | measured -27.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 10079.4 Hz | band level | truth -30.010300 | measured -30.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 12699.2 Hz | band level | truth -33.010300 | measured -33.010300 | err 0.000000 / tol 0.020000
+  ok   L | sine 16000.0 Hz | band level | truth -36.010300 | measured -36.010300 | err 0.000000 / tol 0.020000
+  ok   L | white seed 6001 band 25 Hz | band level | truth -62.144199 | measured -62.832978 | err 0.688779 / tol 1.445261 | 3 sigma, 8 bins x 16 frames
+  ok   L | white seed 6001 band 99 Hz | band level | truth -56.123599 | measured -56.041300 | err 0.082299 / tol 0.722631 | 3 sigma, 32 bins x 16 frames
+  ok   L | white seed 6001 band 1000 Hz | band level | truth -46.178228 | measured -46.215332 | err 0.037103 / tol 0.229958 | 3 sigma, 316 bins x 16 frames
+  ok   L | white seed 6002 band 25 Hz | band level | truth -62.144199 | measured -62.682080 | err 0.537880 / tol 1.445261 | 3 sigma, 8 bins x 16 frames
+  ok   L | white seed 6002 band 99 Hz | band level | truth -56.123599 | measured -56.166707 | err 0.043108 / tol 0.722631 | 3 sigma, 32 bins x 16 frames
+  ok   L | white seed 6002 band 1000 Hz | band level | truth -46.178228 | measured -46.157560 | err 0.020669 / tol 0.229958 | 3 sigma, 316 bins x 16 frames
+  ok   L | white seed 6003 band 25 Hz | band level | truth -62.144199 | measured -62.732520 | err 0.588320 / tol 1.445261 | 3 sigma, 8 bins x 16 frames
+  ok   L | white seed 6003 band 99 Hz | band level | truth -56.123599 | measured -56.148700 | err 0.025100 / tol 0.722631 | 3 sigma, 32 bins x 16 frames
+  ok   L | white seed 6003 band 1000 Hz | band level | truth -46.178228 | measured -46.238143 | err 0.059914 / tol 0.229958 | 3 sigma, 316 bins x 16 frames
+  ok   L | white 100 seeds band 25 Hz | mean bias | truth 0.000000 | measured -0.043230 | err 0.043230 / tol 0.160376 | sd 0.535 dB
+  ok   L | white 100 seeds band 25 Hz | sd vs 1.2 x formula sigma | truth 0.000000 | measured 0.534588 | err 0.534588 / tol 0.578105 | formula sigma 0.482 dB
+  ok   L | white 100 seeds band 99 Hz | mean bias | truth 0.000000 | measured 0.003170 | err 0.003170 / tol 0.080278 | sd 0.268 dB
+  ok   L | white 100 seeds band 99 Hz | sd vs 1.2 x formula sigma | truth 0.000000 | measured 0.267592 | err 0.267592 / tol 0.289052 | formula sigma 0.241 dB
+  ok   L | white 100 seeds band 1000 Hz | mean bias | truth 0.000000 | measured -0.001870 | err 0.001870 / tol 0.050000 | sd 0.082 dB
+  ok   L | white 100 seeds band 1000 Hz | sd vs 1.2 x formula sigma | truth 0.000000 | measured 0.082027 | err 0.082027 / tol 0.091983 | formula sigma 0.077 dB
+  ok   L | bell +1.5 dB @63, sine 40 Hz | level change | truth 0.048295 | measured 0.048295 | err 0.000000 / tol 0.020000
+  ok   L | bell +1.5 dB @63, sine 63 Hz | level change | truth 1.500000 | measured 1.500000 | err 0.000000 / tol 0.020000
+  ok   L | bell +1.5 dB @63, sine 100 Hz | level change | truth 0.042890 | measured 0.042890 | err 0.000000 / tol 0.020000
+  ok   L | bell +1.5 dB @63, sine 200 Hz | level change | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.020000
+  ok   L | band 125 Hz: sine at 114.7 Hz (inside nominal edge by 3 %) | counted in band | truth yes | measured yes | err 0.000000 / tol 0.000000
+  ok   L | band 125 Hz: sine at 108.0 Hz (outside nominal edge by 3 %) | counted in band | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   L | band 125 Hz: sine at 136.1 Hz (inside nominal edge by 3 %) | counted in band | truth yes | measured yes | err 0.000000 / tol 0.000000
+  ok   L | band 125 Hz: sine at 144.5 Hz (outside nominal edge by 3 %) | counted in band | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   L | band 1000 Hz: sine at 917.6 Hz (inside nominal edge by 3 %) | counted in band | truth yes | measured yes | err 0.000000 / tol 0.000000
+  ok   L | band 1000 Hz: sine at 864.2 Hz (outside nominal edge by 3 %) | counted in band | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   L | band 1000 Hz: sine at 1088.8 Hz (inside nominal edge by 3 %) | counted in band | truth yes | measured yes | err 0.000000 / tol 0.000000
+  ok   L | band 1000 Hz: sine at 1156.1 Hz (outside nominal edge by 3 %) | counted in band | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   L | band 4000 Hz: sine at 3670.5 Hz (inside nominal edge by 3 %) | counted in band | truth yes | measured yes | err 0.000000 / tol 0.000000
+  ok   L | band 4000 Hz: sine at 3456.7 Hz (outside nominal edge by 3 %) | counted in band | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   L | band 4000 Hz: sine at 4355.2 Hz (inside nominal edge by 3 %) | counted in band | truth yes | measured yes | err 0.000000 / tol 0.000000
+  ok   L | band 4000 Hz: sine at 4624.5 Hz (outside nominal edge by 3 %) | counted in band | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   L | digital silence | band level | truth -inf | measured -inf | err 0.000000 / tol 0.000000
+  ok   L | full-scale sine 1 kHz | band level | truth -3.010300 | measured -3.010300 | err 0.000000 / tol 0.020000
+  ok   I | 60 Hz sines a2=1.0 phi=0 | index | truth 3.010300 | measured 3.010300 | err 0.000000 / tol 0.050000
+  ok   I | 60 Hz sines a2=1.0 phi=60 | index | truth 1.760913 | measured 1.760946 | err 0.000033 / tol 0.050000
+  ok   I | 60 Hz sines a2=1.0 phi=90 | index | truth 0.000000 | measured 0.000001 | err 0.000001 / tol 0.050000
+  ok   I | 60 Hz sines a2=1.0 phi=120 | index | truth -3.010300 | measured -3.010398 | err 0.000098 / tol 0.050000
+  ok   I | 60 Hz sines a2=1.0 phi=179 | index | truth -38.172863 | measured -38.173127 | err 0.000264 / tol 0.050000
+  ok   I | 60 Hz sines a2=1.0 phi=180 | index | truth -80.000000 | measured -80.000000 | err 0.000000 / tol 0.050000 | both clamped at -80 dB
+  ok   I | 60 Hz sines a2=0.5 phi=0 | index | truth 2.552725 | measured 2.552725 | err 0.000000 / tol 0.050000
+  ok   I | 60 Hz sines a2=0.5 phi=60 | index | truth 1.461280 | measured 1.461292 | err 0.000012 / tol 0.050000
+  ok   I | 60 Hz sines a2=0.5 phi=90 | index | truth 0.000000 | measured 0.000001 | err 0.000001 / tol 0.050000
+  ok   I | 60 Hz sines a2=0.5 phi=120 | index | truth -2.218487 | measured -2.218513 | err 0.000025 / tol 0.050000
+  ok   I | 60 Hz sines a2=0.5 phi=179 | index | truth -6.987055 | measured -6.987055 | err 0.000000 / tol 0.050000
+  ok   I | 60 Hz sines a2=0.5 phi=180 | index | truth -6.989700 | measured -6.989700 | err 0.000000 / tol 0.050000
+  ok   I | seed 7101 hit windows (all hits) | index | truth 0.125058 | measured 0.125104 | err 0.000046 / tol 0.100000 | truth: unfiltered components, generator windows
+  ok   I | seed 7101 between hits | index | truth -0.013629 | measured -0.013414 | err 0.000215 / tol 0.100000 | truth: unfiltered components, generator windows
+  ok   I | seed 7102 hit windows (all hits) | index | truth 0.237358 | measured 0.236801 | err 0.000558 / tol 0.100000 | truth: unfiltered components, generator windows
+  ok   I | seed 7102 between hits | index | truth 0.006069 | measured 0.006774 | err 0.000705 / tol 0.100000 | truth: unfiltered components, generator windows
+  ok   I | seed 7001 | hit count | truth 23 | measured 23 | err 0.000000 / tol 0.000000
+  ok   I | seed 7001 worst hit | per-hit index | truth -1.468812 | measured -1.488032 | err 0.019220 / tol 0.100000 | truth: unfiltered components over generator windows; measured: detected onsets + 20-150 Hz filter
+  ok   I | seed 7002 | hit count | truth 23 | measured 23 | err 0.000000 / tol 0.000000
+  ok   I | seed 7002 worst hit | per-hit index | truth -0.673843 | measured -0.682589 | err 0.008746 / tol 0.100000 | truth: unfiltered components over generator windows; measured: detected onsets + 20-150 Hz filter
+  ok   O | seed 8001 no click | hit count | truth 23 | measured 23 | err 0.000000 / tol 0.000000
+  ok   O | seed 8001 no click worst onset | onset | truth 11302.437500 | measured 11302.708333 | err 0.270833 / tol 1.000000
+  ok   O | seed 8001 click | hit count | truth 23 | measured 23 | err 0.000000 / tol 0.000000
+  ok   O | seed 8001 click worst onset | onset | truth 4799.104167 | measured 4798.687500 | err 0.416667 / tol 1.000000
+  ok   O | seed 8002 no click | hit count | truth 23 | measured 23 | err 0.000000 / tol 0.000000
+  ok   O | seed 8002 no click worst onset | onset | truth 11302.312500 | measured 11302.583333 | err 0.270833 / tol 1.000000
+  ok   O | seed 8002 click | hit count | truth 23 | measured 23 | err 0.000000 / tol 0.000000
+  ok   O | seed 8002 click worst onset | onset | truth 4300.166667 | measured 4299.750000 | err 0.416667 / tol 1.000000
+  ok   O | seed 8003 no click | hit count | truth 23 | measured 23 | err 0.000000 / tol 0.000000
+  ok   O | seed 8003 no click worst onset | onset | truth 11297.458333 | measured 11297.729167 | err 0.270833 / tol 1.000000
+  ok   O | seed 8003 click | hit count | truth 23 | measured 23 | err 0.000000 / tol 0.000000
+  ok   O | seed 8003 click worst onset | onset | truth 3801.229167 | measured 3800.812500 | err 0.416667 / tol 1.000000
+  ok   O | bass stem fed to the detector (info) | hit count | truth - | measured 2 | err nan / tol nan | dev1 expected 0; contract: the detector runs on the KICK stem - note onsets of other instruments are onsets too (limitation L-3)
+  ok   O | two hits 100 ms apart | hit count | truth 2 | measured 2 | err 0.000000 / tol 0.000000
+  ok   O | hit at sample 0 + hit cut by the end | hit count | truth 2 | measured 2 | err 0.000000 / tol 0.000000
+  ok   O | second hit at -29 dB (threshold -30) | hit count | truth 2 | measured 2 | err 0.000000 / tol 0.000000
+  ok   O | second hit at -31 dB (threshold -30) | hit count | truth 1 | measured 1 | err 0.000000 / tol 0.000000
+  ok   A | linear ramp 2 ms | attack 10-90% | truth 1.600000 | measured 1.604167 | err 0.004167 / tol 0.200000
+  ok   A | linear ramp 5 ms | attack 10-90% | truth 4.000000 | measured 3.979167 | err 0.020833 / tol 0.200000
+  ok   A | linear ramp 10 ms | attack 10-90% | truth 8.000000 | measured 8.000000 | err 0.000000 / tol 0.200000
+  ok   A | 1 kHz sine 0.4 | peak | truth -7.958800 | measured -7.958800 | err 0.000000 / tol 0.020000
+  ok   A | 1 kHz sine, 50 ms window | crest factor | truth 3.010300 | measured 3.010300 | err 0.000000 / tol 0.020000
+  ok   A | pre-burst 5 ms of 0.01 amplitude | pre energy | truth -19.208188 | measured -19.208188 | err 0.000000 / tol 0.050000
+  ok   T | sum shifted 0.00 ms | local shift | truth 0.000000 | measured 0.000830 | err 0.000830 / tol 0.020000
+  ok   T | sum shifted 0.10 ms | local shift | truth 0.100000 | measured 0.102033 | err 0.002033 / tol 0.020000
+  ok   T | sum shifted -0.37 ms | local shift | truth -0.370000 | measured -0.370368 | err 0.000368 / tol 0.020000
+  ok   T | sum shifted 1.00 ms | local shift | truth 1.000000 | measured 1.000830 | err 0.000830 / tol 0.020000
+  ok   C | clean vs itself | new clicks | truth 0 | measured 0 | err 0.000000 / tol 0.000000
+  ok   C | 3 ms shifted copy, shift removed | new clicks | truth 0 | measured 0 | err 0.000000 / tol 0.000000
+  ok   C | 3 ms shifted copy, shift NOT removed (shows why it must be) | new clicks | truth >0 | measured >0 | err 0.000000 / tol 0.000000 | expected failure mode of a naive comparison
+  ok   C | 3 single-sample clicks at +50 dB re HF rms | detected | truth 3 | measured 3 | err 0.000000 / tol 0.000000
+  ok   C | 3 single-sample clicks at +50 dB re HF rms | false | truth 0 | measured 0 | err 0.000000 / tol 0.000000
+  ok   C | 3 single-sample clicks at +40 dB re HF rms | detected | truth 3 | measured 3 | err 0.000000 / tol 0.000000
+  ok   C | 3 single-sample clicks at +40 dB re HF rms | false | truth 0 | measured 0 | err 0.000000 / tol 0.000000
+  ok   C | 3 single-sample clicks at +30 dB re HF rms | detected (grey zone, info) | truth - | measured 3/3 | err nan / tol nan | below the declared +40 dB guarantee
+  ok   C | 3 single-sample clicks at +20 dB re HF rms | detected (grey zone, info) | truth - | measured 0/3 | err nan / tol nan | below the declared +40 dB guarantee
+  ok   S | theta 0 a 1.0 | ICC | truth 1.000000 | measured 1.000000 | err 0.000000 / tol 0.002000
+  ok   S | theta 0 a 1.0 | mono loss | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.020000
+  ok   S | theta 0 a 1.0 | balance R/L | truth 0.000000 | measured -0.000000 | err 0.000000 / tol 0.020000
+  ok   S | theta 0 a 0.5 | ICC | truth 1.000000 | measured 1.000000 | err 0.000000 / tol 0.002000
+  ok   S | theta 0 a 0.5 | mono loss | truth -0.457575 | measured -0.457575 | err 0.000000 / tol 0.020000
+  ok   S | theta 0 a 0.5 | width S/M | truth -9.542425 | measured -9.542425 | err 0.000000 / tol 0.020000
+  ok   S | theta 0 a 0.5 | balance R/L | truth -6.020600 | measured -6.020600 | err 0.000000 / tol 0.020000
+  ok   S | theta 45 a 1.0 | ICC | truth 0.707107 | measured 0.707113 | err 0.000006 / tol 0.002000
+  ok   S | theta 45 a 1.0 | mono loss | truth -0.687693 | measured -0.687677 | err 0.000016 / tol 0.020000
+  ok   S | theta 45 a 1.0 | width S/M | truth -7.655514 | measured -7.655622 | err 0.000108 / tol 0.020000
+  ok   S | theta 45 a 1.0 | balance R/L | truth 0.000000 | measured -0.000076 | err 0.000076 / tol 0.020000
+  ok   S | theta 45 a 0.5 | ICC | truth 0.707107 | measured 0.707113 | err 0.000006 / tol 0.002000
+  ok   S | theta 45 a 0.5 | mono loss | truth -1.063255 | measured -1.063249 | err 0.000006 / tol 0.020000
+  ok   S | theta 45 a 0.5 | width S/M | truth -5.569001 | measured -5.569026 | err 0.000025 / tol 0.020000
+  ok   S | theta 45 a 0.5 | balance R/L | truth -6.020600 | measured -6.020676 | err 0.000076 / tol 0.020000
+  ok   S | theta 90 a 1.0 | ICC | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.002000
+  ok   S | theta 90 a 1.0 | mono loss | truth -3.010300 | measured -3.010300 | err 0.000000 / tol 0.020000
+  ok   S | theta 90 a 1.0 | width S/M | truth -0.000000 | measured -0.000000 | err 0.000000 / tol 0.020000
+  ok   S | theta 90 a 1.0 | balance R/L | truth 0.000000 | measured -0.000153 | err 0.000153 / tol 0.020000
+  ok   S | theta 90 a 0.5 | ICC | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.002000
+  ok   S | theta 90 a 0.5 | mono loss | truth -3.010300 | measured -3.010300 | err 0.000000 / tol 0.020000
+  ok   S | theta 90 a 0.5 | width S/M | truth 0.000000 | measured -0.000000 | err 0.000000 / tol 0.020000
+  ok   S | theta 90 a 0.5 | balance R/L | truth -6.020600 | measured -6.020753 | err 0.000153 / tol 0.020000
+  ok   S | theta 150 a 1.0 | ICC | truth -0.866025 | measured -0.866029 | err 0.000004 / tol 0.002000
+  ok   S | theta 150 a 1.0 | mono loss | truth -11.740075 | measured -11.740199 | err 0.000123 / tol 0.020000
+  ok   S | theta 150 a 1.0 | width S/M | truth 11.438951 | measured 11.439083 | err 0.000132 / tol 0.020000
+  ok   S | theta 150 a 1.0 | balance R/L | truth 0.000000 | measured -0.000038 | err 0.000038 / tol 0.020000
+  ok   S | theta 150 a 0.5 | ICC | truth -0.866025 | measured -0.866029 | err 0.000004 / tol 0.002000
+  ok   S | theta 150 a 0.5 | mono loss | truth -8.136375 | measured -8.136392 | err 0.000017 / tol 0.020000
+  ok   S | theta 150 a 0.5 | width S/M | truth 7.412184 | measured 7.412204 | err 0.000020 / tol 0.020000
+  ok   S | theta 150 a 0.5 | balance R/L | truth -6.020600 | measured -6.020638 | err 0.000038 / tol 0.020000
+  ok   S | theta 180 a 1.0 | ICC | truth -1.000000 | measured -1.000000 | err 0.000000 / tol 0.002000
+  ok   S | theta 180 a 1.0 | mono loss | truth -90.000000 | measured -90.000000 | err 0.000000 / tol 0.020000 | clamped -90
+  ok   S | theta 180 a 1.0 | balance R/L | truth 0.000000 | measured -0.000000 | err 0.000000 / tol 0.020000
+  ok   S | theta 180 a 0.5 | ICC | truth -1.000000 | measured -1.000000 | err 0.000000 / tol 0.002000
+  ok   S | theta 180 a 0.5 | mono loss | truth -10.000000 | measured -10.000000 | err 0.000000 / tol 0.020000
+  ok   S | theta 180 a 0.5 | width S/M | truth 9.542425 | measured 9.542425 | err 0.000000 / tol 0.020000
+  ok   S | theta 180 a 0.5 | balance R/L | truth -6.020600 | measured -6.020600 | err 0.000000 / tol 0.020000
+  ok   S | right channel silent | ICC | truth nan | measured nan | err 0.000000 / tol 0.000000
+  ok   V | identity | verdict | truth no_improvement | measured no_improvement | err 0.000000 / tol 0.000000
+  ok   V | gain thr+0.01 | verdict | truth improvement | measured improvement | err 0.000000 / tol 0.000000
+  ok   V | gain thr-0.01 | verdict | truth no_improvement | measured no_improvement | err 0.000000 / tol 0.000000
+  ok   V | band loss (hit) thr+0.01 | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | band loss (hit) thr-0.01 | verdict | truth improvement | measured improvement | err 0.000000 / tol 0.000000
+  ok   V | band loss (between) thr+0.01 | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | bass timbre +thr+0.01 | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | bass timbre -thr-0.01 | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | bass timbre thr-0.01 | verdict | truth improvement | measured improvement | err 0.000000 / tol 0.000000
+  ok   V | peak drop thr+0.01 | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | peak drop thr-0.01 | verdict | truth improvement | measured improvement | err 0.000000 / tol 0.000000
+  ok   V | attack slower thr+0.01 | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | pre rise thr+0.01 | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | HF change thr+0.01 | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | one new click | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | bands below floor are not judged | verdict | truth improvement | measured improvement | err 0.000000 / tol 0.000000
+  ok   V | 4.2 identity | unchanged | truth yes | measured yes | err 0.000000 / tol 0.000000
+  ok   V | 4.2 M2 thr+0.01 | unchanged | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   V | 4.2 peak rise thr+0.01 | unchanged | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   V | FOLLOW 10 % hits worse | pass | truth yes | measured yes | err 0.000000 / tol 0.000000
+  ok   V | FOLLOW 20 % hits worse | pass | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   V | FOLLOW one hit -2.01 dB | pass | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   V | FOLLOW between-hits change 0.51 dB | pass | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   V | M10 identical | stable | truth yes | measured yes | err 0.000000 / tol 0.000000
+  ok   V | M10 delay spread 0.49 | stable | truth yes | measured yes | err 0.000000 / tol 0.000000
+  ok   V | M10 delay spread 0.51 | stable | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   V | M10 polarity differs | stable | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   V | M10 rotation spread 21 | stable | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   V | render: identity on a good pair | verdict | truth no_improvement | measured no_improvement | err 0.000000 / tol 0.000000
+  ok   V | render: identity on a good pair | 4.2 unchanged | truth yes | measured yes | err 0.000000 / tol 0.000000
+  ok   V | render: identity, protocol v1 pre-echo rule | pre energy re peak (info) | truth <= -30 (v1 rule) | measured -4.55 | err nan / tol nan | v1 rule would FAIL unchanged material -> replaced (v1.1)
+  ok   V | render: good pair, bass moved 0.05 ms | 4.2 unchanged | truth yes | measured yes | err 0.000000 / tol 0.000000
+  ok   V | render: random-phase bass, polarity+2 ms undone (info) | verdict | truth - | measured degraded | err nan / tol nan | dev1 expected improvement, but the generator's bass is NOT phase-aligned to the kick: M2 hit gain 0.74 dB; M5 peak drop 0.51 dB; M5 attack slower 1.17 ms; 
+  FAIL V | render: coherent bass, polarity conflict undone | verdict | truth improvement | measured degraded | err 1.000000 / tol 0.000000 | OPEN F-1 (criteria, not bench): M2 hit gain 7.99 dB; M2 hit band 31 Hz -1.10 dB; M5 attack slower 9.27 ms; 
+  ok   V | render: coherent bass, polarity undone - M5b above 200 Hz (info, proposal) | attack slower / peak drop | truth - | measured 0.00 / -0.00 | err nan / tol nan | full-band M5: 9.27 ms
+  ok   V | render: coherent bass made inverted | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | render: random-phase bass made inverted+2 ms (made worse or not improved) | verdict | truth not improvement | measured not improvement | err 0.000000 / tol 0.000000
+  ok   V | render: fix + bass bell +1.5 dB @63 Hz | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | render: fix + 3 clicks | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | render: fix + broadband noise -40 dBFS | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | render: fix + pre-echo of the kick 15 ms early | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | stereo: LF problem fixed | verdict | truth improved | measured improved | err 0.000000 / tol 0.000000
+  ok   V | stereo: LF problem left as is | verdict | truth unchanged | measured unchanged | err 0.000000 / tol 0.000000
+  ok   V | stereo: no problem, untouched | verdict | truth unchanged | measured unchanged | err 0.000000 / tol 0.000000
+  ok   V | stereo: LF fixed but width > 300 Hz narrowed 4.4 dB | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000
+  ok   V | stereo: no problem, 1 kHz band rotated 40 deg (width changes > 1 dB) | verdict | truth degraded | measured degraded | err 0.000000 / tol 0.000000 | dev1 expected unnecessary_change; by rule 4.4 a width change > 1 dB above 250 Hz is a degradation
+  ok   V | stereo: no problem, 1 kHz band -0.5 dB on both channels | verdict | truth unnecessary_change | measured unnecessary_change | err 0.000000 / tol 0.000000
+  ok   H | fake latency 0 extra 0 | residual delay (estimator) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 0 extra 0 | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 0 extra 0 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | fake latency 0 extra 0 inv | residual delay (estimator) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 0 extra 0 inv | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 0 extra 0 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | fake latency 0 extra 7 | residual delay (estimator) | truth 7.000000 | measured 6.999992 | err 0.000008 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 0 extra 7 | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 0 extra 7 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | fake latency 0 extra 7 inv | residual delay (estimator) | truth 7.000000 | measured 6.999992 | err 0.000008 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 0 extra 7 inv | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 0 extra 7 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | fake latency 1 extra 0 | residual delay (estimator) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 1 extra 0 | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 1 extra 0 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | fake latency 1 extra 0 inv | residual delay (estimator) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 1 extra 0 inv | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 1 extra 0 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | fake latency 1 extra 7 | residual delay (estimator) | truth 7.000000 | measured 6.999992 | err 0.000008 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 1 extra 7 | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 1 extra 7 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | fake latency 1 extra 7 inv | residual delay (estimator) | truth 7.000000 | measured 6.999992 | err 0.000008 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 1 extra 7 inv | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 1 extra 7 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | fake latency 511 extra 0 | residual delay (estimator) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 511 extra 0 | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 511 extra 0 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | fake latency 511 extra 0 inv | residual delay (estimator) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 511 extra 0 inv | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 511 extra 0 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | fake latency 511 extra 7 | residual delay (estimator) | truth 7.000000 | measured 6.999992 | err 0.000008 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 511 extra 7 | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 511 extra 7 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | fake latency 511 extra 7 inv | residual delay (estimator) | truth 7.000000 | measured 6.999992 | err 0.000008 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 511 extra 7 inv | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 511 extra 7 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | fake latency 512 extra 0 | residual delay (estimator) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 512 extra 0 | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 512 extra 0 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | fake latency 512 extra 0 inv | residual delay (estimator) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 512 extra 0 inv | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 512 extra 0 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | fake latency 512 extra 7 | residual delay (estimator) | truth 7.000000 | measured 6.999992 | err 0.000008 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 512 extra 7 | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 512 extra 7 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | fake latency 512 extra 7 inv | residual delay (estimator) | truth 7.000000 | measured 6.999992 | err 0.000008 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 512 extra 7 inv | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 512 extra 7 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | fake latency 513 extra 0 | residual delay (estimator) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 513 extra 0 | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 513 extra 0 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | fake latency 513 extra 0 inv | residual delay (estimator) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 513 extra 0 inv | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 513 extra 0 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | fake latency 513 extra 7 | residual delay (estimator) | truth 7.000000 | measured 6.999992 | err 0.000008 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 513 extra 7 | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 513 extra 7 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | fake latency 513 extra 7 inv | residual delay (estimator) | truth 7.000000 | measured 6.999992 | err 0.000008 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 513 extra 7 inv | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 513 extra 7 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | fake latency 4000 extra 0 | residual delay (estimator) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 4000 extra 0 | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 4000 extra 0 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | fake latency 4000 extra 0 inv | residual delay (estimator) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 4000 extra 0 inv | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 4000 extra 0 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | fake latency 4000 extra 7 | residual delay (estimator) | truth 7.000000 | measured 6.999992 | err 0.000008 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 4000 extra 7 | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 4000 extra 7 | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | fake latency 4000 extra 7 inv | residual delay (estimator) | truth 7.000000 | measured 6.999992 | err 0.000008 / tol 0.100000 | dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below
+  ok   H | fake latency 4000 extra 7 inv | null vs input shifted by extra | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   H | fake latency 4000 extra 7 inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | plugin TA+SC on, neutral, white noise | null max|y-x| (info) | truth 0 | measured 0.000000000000 | err nan / tol nan | latency 4000; protocol N0 limit 1e-6
+  ok   H | plugin TA+SC on, neutral | null vs N0 limit | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000001
+  ok   H | plugin bypass | null | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000001
+  ok   H | plugin manual delay 0.0000 ms | delay (truth = parameter value 0.0000) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay 0.0000 ms | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay 0.0000 ms inv | delay (truth = parameter value 0.0000) | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay 0.0000 ms inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay 0.5000 ms | delay (truth = parameter value 0.5000) | truth 0.500000 | measured 0.500000 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay 0.5000 ms | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay 0.5000 ms inv | delay (truth = parameter value 0.5000) | truth 0.500000 | measured 0.500000 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay 0.5000 ms inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay -3.0000 ms | delay (truth = parameter value -3.0000) | truth -3.000000 | measured -3.000000 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay -3.0000 ms | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay -3.0000 ms inv | delay (truth = parameter value -3.0000) | truth -3.000000 | measured -3.000000 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay -3.0000 ms inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay 7.3000 ms | delay (truth = parameter value 7.3000) | truth 7.299999 | measured 7.299999 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay 7.3000 ms | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay 7.3000 ms inv | delay (truth = parameter value 7.3000) | truth 7.299999 | measured 7.299999 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay 7.3000 ms inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay 0.0104 ms | delay (truth = parameter value 0.0100) | truth 0.009999 | measured 0.009999 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay 0.0104 ms | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay 0.0104 ms inv | delay (truth = parameter value 0.0100) | truth 0.009999 | measured 0.009999 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay 0.0104 ms inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay 30.0000 ms | delay (truth = parameter value 30.0000) | truth 30.000000 | measured 30.000000 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay 30.0000 ms | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay 30.0000 ms inv | delay (truth = parameter value 30.0000) | truth 30.000000 | measured 30.000000 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay 30.0000 ms inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay -15.0000 ms | delay (truth = parameter value -15.0000) | truth -15.000000 | measured -15.000000 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay -15.0000 ms | polarity | truth normal | measured normal | err 0.000000 / tol 0.000000
+  ok   H | plugin manual delay -15.0000 ms inv | delay (truth = parameter value -15.0000) | truth -15.000000 | measured -15.000000 | err 0.000000 / tol 0.002000
+  ok   H | plugin manual delay -15.0000 ms inv | polarity | truth inverted | measured inverted | err 0.000000 / tol 0.000000
+  ok   H | analysis->apply->render twice | bit-identical | truth yes | measured yes | err 0.000000 / tol 0.000000 | TA status Result (smoke test only, not a quality result)
+  ok   R | fft vs naive DFT, N=8 | max |diff| | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   R | fft vs naive DFT, N=64 | max |diff| | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   R | fft vs naive DFT, N=256 | max |diff| | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000000
+  ok   R | fft vs naive DFT, N=1024 | max |diff| | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000001
+  ok   R | ref::delay (FFT) vs windowed-sinc delay, d=0.50 | relative error | truth <= -60 | measured -100.30 | err nan / tol nan
+  ok   R | ref::delay (FFT) vs windowed-sinc delay, d=13.37 | relative error | truth <= -60 | measured -101.04 | err nan / tol nan
+  ok   R | ref::delay (FFT) vs windowed-sinc delay, d=-7.25 | relative error | truth <= -60 | measured -103.32 | err nan / tol nan
+  ok   R | ref::rotate (FFT) vs FIR Hilbert, theta=30 | relative error | truth <= -50 | measured -89.92 | err nan / tol nan
+  ok   R | ref::rotate (FFT) vs FIR Hilbert, theta=90 | relative error | truth <= -50 | measured -83.90 | err nan / tol nan
+  ok   R | ref::rotate (FFT) vs FIR Hilbert, theta=180 | relative error | truth <= -50 | measured -235.24 | err nan / tol nan
+  ok   R | allpass1 fc=47.3 at f=23.65 | phase (closed form) | truth -53.129993 | measured -53.129993 | err 0.000000 / tol 0.010000
+  ok   R | allpass1 fc=47.3 at f=23.65 | gain | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000100
+  ok   R | allpass1 fc=47.3 at f=47.30 | phase (closed form) | truth -90.000000 | measured -90.000000 | err 0.000000 / tol 0.010000
+  ok   R | allpass1 fc=47.3 at f=47.30 | gain | truth 0.000000 | measured 0.000000 | err 0.000000 / tol 0.000100
+  ok   R | allpass1 fc=47.3 at f=94.60 | phase (closed form) | truth -126.870337 | measured -126.870337 | err 0.000000 / tol 0.010000
+  ok   R | allpass1 fc=47.3 at f=94.60 | gain | truth 0.000000 | measured -0.000000 | err 0.000000 / tol 0.000100
+  ok   R | allpass1 fc=250.0 at f=125.00 | phase (closed form) | truth -53.127034 | measured -53.127034 | err 0.000000 / tol 0.010000
+  ok   R | allpass1 fc=250.0 at f=125.00 | gain | truth 0.000000 | measured -0.000000 | err 0.000000 / tol 0.000100
+  ok   R | allpass1 fc=250.0 at f=250.00 | phase (closed form) | truth -90.000000 | measured -90.000000 | err 0.000000 / tol 0.010000
+  ok   R | allpass1 fc=250.0 at f=250.00 | gain | truth 0.000000 | measured -0.000000 | err 0.000000 / tol 0.000100
+  ok   R | allpass1 fc=250.0 at f=500.00 | phase (closed form) | truth -126.882172 | measured -126.882172 | err 0.000000 / tol 0.010000
+  ok   R | allpass1 fc=250.0 at f=500.00 | gain | truth 0.000000 | measured -0.000000 | err 0.000000 / tol 0.000100
+  ok   R | allpass1 closed form at fc | phase | truth -90.000000 | measured -90.000000 | err 0.000000 / tol 0.000000
+  ok   R | bell spec at 40 Hz (sine fit) | gain | truth 0.048295 | measured 0.048295 | err 0.000000 / tol 0.005000
+  ok   R | bell spec at 63 Hz (sine fit) | gain | truth 1.500000 | measured 1.500000 | err 0.000000 / tol 0.005000
+  ok   R | bell spec at 100 Hz (sine fit) | gain | truth 0.042890 | measured 0.042890 | err 0.000000 / tol 0.005000
+  ok   R | exactBandPower sine 24.8 Hz | band level | truth -16.989700 | measured -17.003530 | err 0.013830 / tol 0.050000
+  ok   R | exactBandPower sine 99.2 Hz | band level | truth -16.989700 | measured -16.993066 | err 0.003366 / tol 0.050000
+  ok   R | exactBandPower sine 1000.0 Hz | band level | truth -16.989700 | measured -16.990017 | err 0.000317 / tol 0.050000
+  ok   W | pair seed 9701 | hit count (detected vs generated) | truth 15 | measured 15 | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #0 (0 deg) | phase | truth 0.000000 | measured 0.000017 | err 0.000017 / tol 3.000000
+  ok   W | rotation per hit #1 (15 deg) | phase | truth 15.000000 | measured 14.911035 | err 0.088965 / tol 3.000000
+  ok   W | rotation per hit #1 (15 deg) | direction | truth + | measured + | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #2 (30 deg) | phase | truth 30.000000 | measured 29.900979 | err 0.099021 / tol 3.000000
+  ok   W | rotation per hit #2 (30 deg) | direction | truth + | measured + | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #3 (45 deg) | phase | truth 45.000000 | measured 44.909127 | err 0.090873 / tol 3.000000
+  ok   W | rotation per hit #3 (45 deg) | direction | truth + | measured + | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #4 (60 deg) | phase | truth 60.000000 | measured 59.857713 | err 0.142287 / tol 3.000000
+  ok   W | rotation per hit #4 (60 deg) | direction | truth + | measured + | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #5 (90 deg) | phase | truth 90.000000 | measured 89.939425 | err 0.060575 / tol 3.000000
+  ok   W | rotation per hit #5 (90 deg) | direction | truth + | measured + | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #6 (-30 deg) | phase | truth -30.000000 | measured -29.870932 | err 0.129068 / tol 3.000000
+  ok   W | rotation per hit #6 (-30 deg) | direction | truth - | measured - | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #7 (-60 deg) | phase | truth -60.000000 | measured -59.582838 | err 0.417162 / tol 3.000000
+  ok   W | rotation per hit #7 (-60 deg) | direction | truth - | measured - | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #8 (179 deg) | phase | truth 179.000000 | measured 179.266214 | err 0.266214 / tol 3.000000
+  ok   W | rotation per hit #8 (179 deg) | direction | truth + | measured + | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #9 (-179 deg) | phase | truth -179.000000 | measured -179.279829 | err 0.279829 / tol 3.000000
+  ok   W | rotation per hit #9 (-179 deg) | direction | truth - | measured - | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #10 (120 deg) | phase | truth 120.000000 | measured 119.965307 | err 0.034693 / tol 3.000000
+  ok   W | rotation per hit #10 (120 deg) | direction | truth + | measured + | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #11 (0 deg) | phase | truth 0.000000 | measured -0.001860 | err 0.001860 / tol 3.000000
+  ok   W | rotation per hit #12 (75 deg) | phase | truth 75.000000 | measured 74.548814 | err 0.451186 / tol 3.000000
+  ok   W | rotation per hit #12 (75 deg) | direction | truth + | measured + | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #13 (-15 deg) | phase | truth -15.000000 | measured -14.930030 | err 0.069970 / tol 3.000000
+  ok   W | rotation per hit #13 (-15 deg) | direction | truth - | measured - | err 0.000000 / tol 0.000000
+  ok   W | rotation per hit #14 (5 deg) | phase | truth 5.000000 | measured 4.988579 | err 0.011421 / tol 3.000000
+  ok   W | delay per hit #0 (0.00 ms) | delay | truth 0.000000 | measured 0.004292 | err 0.004292 / tol 0.050000
+  ok   W | delay per hit #1 (0.25 ms) | delay | truth 0.250000 | measured 0.253193 | err 0.003193 / tol 0.050000
+  ok   W | delay per hit #1 (0.25 ms) | direction | truth later | measured later | err 0.000000 / tol 0.000000
+  ok   W | delay per hit #2 (0.50 ms) | delay | truth 0.500000 | measured 0.495682 | err 0.004318 / tol 0.050000
+  ok   W | delay per hit #2 (0.50 ms) | direction | truth later | measured later | err 0.000000 / tol 0.000000
+  ok   W | delay per hit #3 (1.00 ms) | delay | truth 1.000000 | measured 1.011576 | err 0.011576 / tol 0.050000
+  ok   W | delay per hit #3 (1.00 ms) | direction | truth later | measured later | err 0.000000 / tol 0.000000
+  ok   W | delay per hit #4 (2.00 ms) | delay | truth 2.000000 | measured 1.998109 | err 0.001891 / tol 0.050000
+  ok   W | delay per hit #4 (2.00 ms) | direction | truth later | measured later | err 0.000000 / tol 0.000000
+  ok   W | delay per hit #5 (-0.50 ms) | delay | truth -0.500000 | measured -0.498001 | err 0.001999 / tol 0.050000
+  ok   W | delay per hit #5 (-0.50 ms) | direction | truth earlier | measured earlier | err 0.000000 / tol 0.000000
+  ok   W | delay per hit #6 (-1.00 ms) | delay | truth -1.000000 | measured -0.995489 | err 0.004511 / tol 0.050000
+  ok   W | delay per hit #6 (-1.00 ms) | direction | truth earlier | measured earlier | err 0.000000 / tol 0.000000
+  ok   W | delay per hit #7 (-2.00 ms) | delay | truth -2.000000 | measured -2.001583 | err 0.001583 / tol 0.050000
+  ok   W | delay per hit #7 (-2.00 ms) | direction | truth earlier | measured earlier | err 0.000000 / tol 0.000000
+  ok   W | delay per hit #8 (2.90 ms) | delay | truth 2.900000 | measured 2.897963 | err 0.002037 / tol 0.050000
+  ok   W | delay per hit #8 (2.90 ms) | direction | truth later | measured later | err 0.000000 / tol 0.000000
+  ok   W | delay per hit #9 (0.00 ms) | delay | truth 0.000000 | measured 0.033934 | err 0.033934 / tol 0.050000
+  ok   W | delay per hit #10 (-2.90 ms) | delay | truth -2.900000 | measured -2.855477 | err 0.044523 / tol 0.050000
+  ok   W | delay per hit #10 (-2.90 ms) | direction | truth earlier | measured earlier | err 0.000000 / tol 0.000000
+  ok   W | delay per hit #11 (0.10 ms) | delay | truth 0.100000 | measured 0.114459 | err 0.014459 / tol 0.050000
+  ok   W | delay per hit #11 (0.10 ms) | direction | truth later | measured later | err 0.000000 / tol 0.000000
+  ok   W | delay per hit #12 (-0.10 ms) | delay | truth -0.100000 | measured -0.106686 | err 0.006686 / tol 0.050000
+  ok   W | delay per hit #12 (-0.10 ms) | direction | truth earlier | measured earlier | err 0.000000 / tol 0.000000
+  ok   W | delay per hit #13 (1.50 ms) | delay | truth 1.500000 | measured 1.454998 | err 0.045002 / tol 0.050000
+  ok   W | delay per hit #13 (1.50 ms) | direction | truth later | measured later | err 0.000000 / tol 0.000000
+  ok   W | delay per hit #14 (0.00 ms) | delay | truth 0.000000 | measured 0.010181 | err 0.010181 / tol 0.050000
+  ok   W | all hits delayed 3.5 ms (search limit 3 ms) | estimates at the limit | truth 15 | measured 15 | err 0.000000 / tol 0.000000 | a value at the limit means 'beyond range', never a measurement
+  ok   W | constant 40 deg on all hits | spread max-min | truth 0.000000 | measured 0.249948 | err 0.249948 / tol 3.000000
+  ok   W | rotation 90 deg switched abruptly (0 ms) | new clicks | truth >0 | measured >0 | err 0.000000 / tol 0.000000
+  ok   W | rotation 90 deg switched with 5 ms fades | new clicks | truth 0 | measured 0 | err 0.000000 / tol 0.000000
+  FAIL W | FOLLOW with per-hit best angle (windows only) | 4.3 pass | truth yes | measured no | err 1.000000 / tol 0.000000 | OPEN F-3 (criteria, not bench): share worse 0.00, worst 0.00, between index change -0.000 dB, max M4 11.00 dB at 250 Hz, residual ok yes
+  ok   W | same case: 250 Hz band by exact DFT power (info, independent of Welch) | change / band re strongest | truth - | measured 11.33 / -54.0 | err nan / tol nan | OPEN F-3: M4 judges relative change in bands down to -60 dB below the strongest band
+  ok   W | FOLLOW with per-hit WORST angle | 4.3 pass | truth no | measured no | err 0.000000 / tol 0.000000
+  ok   W | FOLLOW good per hit but changes the bass between hits | 4.3 pass | truth no | measured no | err 0.000000 / tol 0.000000 | between-hit residual 3.0 dB
+  ok   W | same case, protocol v1 between-hits rule only (info) | between index change | truth - | measured -0.083 | err nan / tol nan | v1 rule (index between hits) does not see this change: the kick is silent there -> v2 residual rule proposed
+  ok   W | hit 5 ms after file start | hits measured | truth 2 | measured 2 | err 0.000000 / tol 0.000000
+  ok   W | hit 5 ms after file start (window clipped) | phase | truth 45.000000 | measured 44.802878 | err 0.197122 / tol 3.000000
+
+summary by suite (checks / failed):
+  A: 6 / 0
+  C: 9 / 0
+  D: 89 / 0
+  F: 5 / 0
+  H: 104 / 0
+  I: 20 / 0
+  L: 62 / 0
+  O: 17 / 0
+  P: 10 / 0
+  R: 29 / 0
+  S: 39 / 0
+  T: 4 / 0
+  V: 47 / 1
+  W: 66 / 1
+TOTAL 507 checks, 2 failed

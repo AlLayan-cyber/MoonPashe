@@ -14,7 +14,10 @@
 | `ValidateMain.cpp` | `selftest`, `mutants`, прогон через хост-подобный рендер (`renderThrough`), режим `run` для реального аудио |
 | `BENCH_REPORT.md` | отчёт о проверке стенда |
 | `results_dev1/` | первый прогон, во время разработки (до исправлений); сохранён как есть |
-| `results_v1/` | итоговый прогон стенда: `selftest_results.csv`, `signals.csv`, `mutants.csv`, распечатки |
+| `results_v1/` | прогон v1 (390 проверок, 1 открытая; 2 из 11 мутантов выжили) |
+| `results_v2/` | итоговый прогон v2: `selftest_results.csv`, `signals.csv`, `stat/`, `mutants/`, `SHA256SUMS.txt`, распечатки |
+| `SuitesV2.h`, `BenchExtra.h` | наборы R и W, режим `stat`; SHA-256, эталоны без БПФ, `perHitChange` |
+| `tables.py` | таблицы отчёта из CSV |
 
 WAV синтетических сигналов (`results_v1/signals/`) в Git не попадают. Они восстанавливаются из seed, а их хэши лежат в `signals.csv`.
 
@@ -25,8 +28,9 @@ git checkout exp/002-real-audio-validation
 cmake -S . -B build
 cmake --build build --config Release --target MoonPhaseValidate
 cd AI_COLLABORATION/EXPERIMENTS/EXP-002_real-audio-validation
-<build>/MoonPhaseValidate_artefacts/Release/MoonPhaseValidate selftest results_v1 --save-signals
-<build>/MoonPhaseValidate_artefacts/Release/MoonPhaseValidate mutants  results_v1
+<build>/MoonPhaseValidate_artefacts/Release/MoonPhaseValidate selftest results_v2 --save-signals
+<build>/MoonPhaseValidate_artefacts/Release/MoonPhaseValidate mutants  results_v2/mutants
+<build>/MoonPhaseValidate_artefacts/Release/MoonPhaseValidate stat     results_v2/stat
 ```
 
 Повторяемость: второй прогон `selftest` в другую папку должен дать побайтово тот же `selftest_results.csv`.

@@ -1,0 +1,102 @@
+mutant,suite,check,quantity,truth,measured
+delay_sign,D,"white d=1.000","delay",1.000000,-0.999999
+delay_sign,D,"white d=1.000 inv","delay",1.000000,-0.999999
+delay_sign,D,"white d=-1.000","delay",-1.000000,0.999999
+delay_sign,D,"white d=-1.000 inv","delay",-1.000000,0.999999
+delay_sign,D,"white d=0.500","delay",0.500000,-0.500000
+delay_sign,D,"white d=0.500 inv","delay",0.500000,-0.500000
+delay_sign,D,"white d=-0.500","delay",-0.500000,0.500001
+delay_sign,D,"white d=-0.500 inv","delay",-0.500000,0.500001
+delay_sign,D,"white d=0.999","delay",0.999000,-0.998999
+delay_sign,D,"white d=0.999 inv","delay",0.999000,-0.998999
+delay_sign,D,"white d=13.370","delay",13.370000,-13.369980
+delay_sign,D,"white d=13.370 inv","delay",13.370000,-13.369980
+delay_sign,D,"white d=-240.250","delay",-240.250000,240.250002
+delay_sign,D,"white d=-240.250 inv","delay",-240.250000,240.250002
+delay_sign,D,"white d=479.900","delay",479.900000,-479.899987
+delay_sign,D,"white d=479.900 inv","delay",479.900000,-479.899987
+delay_sign,D,"LF mix d=0.30 ms","delay",0.300000,-0.300000
+delay_sign,D,"LF mix d=0.30 ms inv","delay",0.300000,-0.300000
+delay_sign,D,"LF mix d=-2.10 ms","delay",-2.100000,2.100015
+delay_sign,D,"LF mix d=-2.10 ms inv","delay",-2.100000,2.100015
+delay_sign,D,"LF mix d=4.70 ms","delay",4.700000,-4.699202
+delay_sign,D,"LF mix d=4.70 ms inv","delay",4.700000,-4.699202
+delay_sign,D,"LF mix d=9.50 ms","delay",9.500000,-9.499626
+delay_sign,D,"LF mix d=9.50 ms inv","delay",9.500000,-9.499626
+delay_sign,D,"white SNR10 d=7.25 seed 3000","delay",7.250000,-7.248229
+delay_sign,D,"white SNR10 d=7.25 seed 3001","delay",7.250000,-7.249608
+delay_sign,D,"white SNR10 d=7.25 seed 3002","delay",7.250000,-7.250398
+delay_sign,D,"white SNR10 d=7.25 seed 3003","delay",7.250000,-7.250241
+delay_sign,D,"white SNR10 d=7.25 seed 3004","delay",7.250000,-7.249533
+delay_sign,C,"3 ms shifted copy, shift removed","new clicks",0,16
+delay_sign,H,"fake latency 0 extra 7","residual delay (estimator)",7.000000,-6.999992
+delay_sign,H,"fake latency 0 extra 7 inv","residual delay (estimator)",7.000000,-6.999992
+delay_sign,H,"fake latency 1 extra 7","residual delay (estimator)",7.000000,-6.999992
+delay_sign,H,"fake latency 1 extra 7 inv","residual delay (estimator)",7.000000,-6.999992
+delay_sign,H,"fake latency 511 extra 7","residual delay (estimator)",7.000000,-6.999992
+delay_sign,H,"fake latency 511 extra 7 inv","residual delay (estimator)",7.000000,-6.999992
+delay_sign,H,"fake latency 512 extra 7","residual delay (estimator)",7.000000,-6.999992
+delay_sign,H,"fake latency 512 extra 7 inv","residual delay (estimator)",7.000000,-6.999992
+delay_sign,H,"fake latency 513 extra 7","residual delay (estimator)",7.000000,-6.999992
+delay_sign,H,"fake latency 513 extra 7 inv","residual delay (estimator)",7.000000,-6.999992
+delay_sign,H,"fake latency 4000 extra 7","residual delay (estimator)",7.000000,-6.999992
+delay_sign,H,"fake latency 4000 extra 7 inv","residual delay (estimator)",7.000000,-6.999992
+delay_sign,H,"plugin manual delay 0.5000 ms","delay (truth = parameter value 0.5000)",0.500000,-0.500000
+delay_sign,H,"plugin manual delay 0.5000 ms inv","delay (truth = parameter value 0.5000)",0.500000,-0.500000
+delay_sign,H,"plugin manual delay -3.0000 ms","delay (truth = parameter value -3.0000)",-3.000000,3.000000
+delay_sign,H,"plugin manual delay -3.0000 ms inv","delay (truth = parameter value -3.0000)",-3.000000,3.000000
+delay_sign,H,"plugin manual delay 7.3000 ms","delay (truth = parameter value 7.3000)",7.299999,-7.299999
+delay_sign,H,"plugin manual delay 7.3000 ms inv","delay (truth = parameter value 7.3000)",7.299999,-7.299999
+delay_sign,H,"plugin manual delay 0.0104 ms","delay (truth = parameter value 0.0100)",0.009999,-0.009999
+delay_sign,H,"plugin manual delay 0.0104 ms inv","delay (truth = parameter value 0.0100)",0.009999,-0.009999
+delay_sign,H,"plugin manual delay 30.0000 ms","delay (truth = parameter value 30.0000)",30.000000,-30.000000
+delay_sign,H,"plugin manual delay 30.0000 ms inv","delay (truth = parameter value 30.0000)",30.000000,-30.000000
+delay_sign,H,"plugin manual delay -15.0000 ms","delay (truth = parameter value -15.0000)",-15.000000,15.000000
+delay_sign,H,"plugin manual delay -15.0000 ms inv","delay (truth = parameter value -15.0000)",-15.000000,15.000000
+phase_offset,P,"rotation 0 deg, worst band 78.7 Hz","phase",0.000000,3.000000
+phase_offset,P,"rotation 30 deg, worst band 31.2 Hz","phase",30.000000,33.000003
+phase_offset,P,"rotation 90 deg, worst band 31.2 Hz","phase",90.000000,93.000024
+phase_offset,P,"rotation -90 deg, worst band 31.2 Hz","phase",-90.000000,-86.999976
+phase_offset,P,"rotation 179 deg, worst band 31.2 Hz","phase",179.000000,182.000000
+phase_offset,P,"rotation -179 deg, worst band 39.4 Hz","phase",-179.000000,-176.000000
+phase_offset,P,"rotation 180 deg, worst band 78.7 Hz","phase",180.000000,-177.000000
+phase_offset,P,"rotation 60 deg + noise SNR 20 dB seed 5000","phase",60.000000,63.661971
+phase_offset,P,"rotation 60 deg + noise SNR 20 dB seed 5001","phase",60.000000,63.323920
+phase_offset,P,"rotation 60 deg + noise SNR 20 dB seed 5002","phase",60.000000,63.320537
+level_bias,L,"sine 24.8 Hz","band level",-9.010300,-8.910319
+level_bias,L,"sine 31.2 Hz","band level",-12.010300,-11.910337
+level_bias,L,"sine 39.4 Hz","band level",-15.010300,-14.910276
+level_bias,L,"sine 49.6 Hz","band level",-18.010300,-17.910287
+level_bias,L,"sine 62.5 Hz","band level",-21.010300,-20.910300
+level_bias,L,"sine 78.7 Hz","band level",-24.010300,-23.910299
+level_bias,L,"sine 99.2 Hz","band level",-27.010300,-26.910300
+level_bias,L,"sine 125.0 Hz","band level",-30.010300,-29.910300
+level_bias,L,"sine 157.5 Hz","band level",-33.010300,-32.910300
+level_bias,L,"sine 198.4 Hz","band level",-36.010300,-35.910300
+level_bias,L,"sine 250.0 Hz","band level",-39.010300,-38.910300
+level_bias,L,"sine 315.0 Hz","band level",-42.010300,-41.910300
+level_bias,L,"sine 396.9 Hz","band level",-45.010300,-44.910300
+level_bias,L,"sine 500.0 Hz","band level",-48.010300,-47.910300
+level_bias,L,"sine 630.0 Hz","band level",-51.010300,-50.910300
+level_bias,L,"sine 793.7 Hz","band level",-54.010300,-53.910300
+level_bias,L,"sine 1000.0 Hz","band level",-57.010300,-56.910300
+level_bias,L,"sine 1259.9 Hz","band level",-60.010300,-59.910300
+level_bias,L,"sine 1587.4 Hz","band level",-63.010300,-62.910300
+level_bias,L,"sine 2000.0 Hz","band level",-9.010300,-8.910300
+level_bias,L,"sine 2519.8 Hz","band level",-12.010300,-11.910300
+level_bias,L,"sine 3174.8 Hz","band level",-15.010300,-14.910300
+level_bias,L,"sine 4000.0 Hz","band level",-18.010300,-17.910300
+level_bias,L,"sine 5039.7 Hz","band level",-21.010300,-20.910300
+level_bias,L,"sine 6349.6 Hz","band level",-24.010300,-23.910300
+level_bias,L,"sine 8000.0 Hz","band level",-27.010300,-26.910300
+level_bias,L,"sine 10079.4 Hz","band level",-30.010300,-29.910300
+level_bias,L,"sine 12699.2 Hz","band level",-33.010300,-32.910300
+level_bias,L,"sine 16000.0 Hz","band level",-36.010300,-35.910300
+level_bias,L,"full-scale sine 1 kHz","band level",-3.010300,-2.910300
+band_edge,L,"white 100 seeds band 25 Hz","sd vs 1.2 x formula sigma",0.000000,0.545392
+band_edge,L,"band 125 Hz: sine at 114.7 Hz (inside nominal edge by 3 %)","counted in band",yes,no
+band_edge,L,"band 125 Hz: sine at 144.5 Hz (outside nominal edge by 3 %)","counted in band",no,yes
+band_edge,L,"band 1000 Hz: sine at 917.6 Hz (inside nominal edge by 3 %)","counted in band",yes,no
+band_edge,L,"band 1000 Hz: sine at 1156.1 Hz (outside nominal edge by 3 %)","counted in band",no,yes
+band_edge,L,"band 4000 Hz: sine at 3670.5 Hz (inside nominal edge by 3 %)","counted in band",yes,no
+band_edge,L,"band 4000 Hz: sine at 4624.5 Hz (outside nominal edge by 3 %)","counted in band",no,yes

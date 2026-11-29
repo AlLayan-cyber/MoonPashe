@@ -1,0 +1,6 @@
+mutant,checks,failed,killed,first_failures
+baseline,,2,-,"checks failing without any mutant (excluded from kill counting)"
+freq_bias,507,5,yes,"F:1st-order all-pass fc 30.0 Hz / frequency; F:1st-order all-pass fc 47.3 Hz / frequency; F:1st-order all-pass fc 100.0 Hz / frequency; "
+latency_off,507,64,yes,"H:fake latency 0 extra 0 / residual delay (estimator); H:fake latency 0 extra 0 / null vs input shifted by extra; H:fake latency 0 extra 0 inv / residual delay (estimator); "
+verdict_sign,507,5,yes,"V:gain thr+0.01 / verdict; V:band loss (hit) thr-0.01 / verdict; V:bass timbre thr-0.01 / verdict; "
+welch_norm,507,34,yes,"L:sine 24.8 Hz / band level; L:sine 31.2 Hz / band level; L:sine 39.4 Hz / band level; "

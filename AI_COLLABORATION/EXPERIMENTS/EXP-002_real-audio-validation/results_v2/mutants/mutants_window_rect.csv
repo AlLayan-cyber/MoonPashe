@@ -1,0 +1,6 @@
+mutant,checks,failed,killed,first_failures
+baseline,,2,-,"checks failing without any mutant (excluded from kill counting)"
+window_rect,507,23,yes,"F:1st-order all-pass fc 100.0 Hz / frequency; F:1st-order all-pass fc 250.0 Hz / frequency; L:sine 31.2 Hz / band level; "
+hit_window_short,507,3,yes,"I:seed 7102 hit windows (all hits) / index; I:seed 7001 worst hit / per-hit index; I:seed 7002 worst hit / per-hit index; "
+follow_delay_sign,507,24,yes,"W:delay per hit #1 (0.25 ms) / delay; W:delay per hit #1 (0.25 ms) / direction; W:delay per hit #2 (0.50 ms) / delay; "
+follow_phase_window,507,1,yes,"W:rotation per hit #8 (179 deg) / direction; "

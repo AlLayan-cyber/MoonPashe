@@ -1,0 +1,15 @@
+mutant,suite,check,quantity,truth,measured
+onset_late,O,"seed 8001 no click worst onset","onset",11302.437500,11304.208333
+onset_late,O,"seed 8001 click worst onset","onset",10302.979167,10304.479167
+onset_late,O,"seed 8002 no click worst onset","onset",11302.312500,11304.083333
+onset_late,O,"seed 8002 click worst onset","onset",9802.604167,9804.104167
+onset_late,O,"seed 8003 no click worst onset","onset",11297.458333,11299.229167
+onset_late,O,"seed 8003 click worst onset","onset",9302.041667,9303.541667
+index_nowindow,I,"seed 7101 between hits","index",-0.013629,nan
+index_nowindow,I,"seed 7102 hit windows (all hits)","index",0.237358,0.098818
+index_nowindow,I,"seed 7102 between hits","index",0.006069,nan
+click_thresh,C,"3 single-sample clicks at +40 dB re HF rms","detected",3,0
+icc_abs,S,"theta 150 a 1.0","ICC",-0.866025,0.866029
+icc_abs,S,"theta 150 a 0.5","ICC",-0.866025,0.866029
+icc_abs,S,"theta 180 a 1.0","ICC",-1.000000,1.000000
+icc_abs,S,"theta 180 a 0.5","ICC",-1.000000,1.000000

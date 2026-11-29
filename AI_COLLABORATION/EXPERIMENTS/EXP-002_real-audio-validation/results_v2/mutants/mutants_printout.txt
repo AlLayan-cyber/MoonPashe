@@ -1,0 +1,20 @@
+mutant delay_sign: 54 failed checks -> killed
+mutant phase_offset: 10 failed checks -> killed
+mutant level_bias: 30 failed checks -> killed
+mutant band_edge: 7 failed checks -> killed
+all mutants killed
+mutant onset_late: 6 failed checks -> killed
+mutant index_nowindow: 3 failed checks -> killed
+mutant click_thresh: 1 failed checks -> killed
+mutant icc_abs: 4 failed checks -> killed
+all mutants killed
+mutant freq_bias: 5 failed checks -> killed
+mutant latency_off: 64 failed checks -> killed
+mutant verdict_sign: 5 failed checks -> killed
+mutant welch_norm: 34 failed checks -> killed
+all mutants killed
+mutant window_rect: 23 failed checks -> killed
+mutant hit_window_short: 3 failed checks -> killed
+mutant follow_delay_sign: 24 failed checks -> killed
+mutant follow_phase_window: 1 failed checks -> killed
+all mutants killed

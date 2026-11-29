@@ -1,0 +1,1 @@
+6cb2bc79afc472494c3d85200482cdc877f6165bb765ae2ccde83715b3615f5b *MoonPhaseValidate.exe (build of fa3854b, Release, MSVC)

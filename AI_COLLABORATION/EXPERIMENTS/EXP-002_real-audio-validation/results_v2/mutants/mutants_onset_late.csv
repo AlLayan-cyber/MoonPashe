@@ -1,0 +1,6 @@
+mutant,checks,failed,killed,first_failures
+baseline,,2,-,"checks failing without any mutant (excluded from kill counting)"
+onset_late,507,6,yes,"O:seed 8001 no click worst onset / onset; O:seed 8001 click worst onset / onset; O:seed 8002 no click worst onset / onset; "
+index_nowindow,507,3,yes,"I:seed 7101 between hits / index; I:seed 7102 hit windows (all hits) / index; I:seed 7102 between hits / index; "
+click_thresh,507,1,yes,"C:3 single-sample clicks at +40 dB re HF rms / detected; "
+icc_abs,507,4,yes,"S:theta 150 a 1.0 / ICC; S:theta 150 a 0.5 / ICC; S:theta 180 a 1.0 / ICC; "
