@@ -2,7 +2,7 @@
 
 ## TASK-002 — проверка на реальном аудио
 
-**Статус:** протокол **v1.3.2** (`REAL_AUDIO_VALIDATION/PROTOCOL.md`), стенд v2.4 (`673802c`). Реальное аудио (стемы «БРУХТИ»): TA на 5 парах, FOLLOW на 1 паре — отчёты в `REAL_AUDIO_VALIDATION/reports/` (ветка `exp/002-real-audio-validation`). Нужны ещё кейсы (конфликтные, постоянный саб). STEREO не готов (Р-7…Р-9). macOS отложен. Production не меняется.
+**Статус:** протокол **v1.3.3**; Windows-комплект для самостоятельных тестов владельца готов: `REAL_AUDIO_VALIDATION/kit/` (ветка `exp/002-real-audio-validation`, запуск `MoonPhaseTest.cmd`, инструкция `kit/README_KIT_RU.md`). Ждём материалы и прослушивание владельца. STEREO не готов (Р-7…Р-9). macOS отложен. Production не меняется.
 **Протокол:** `REAL_AUDIO_VALIDATION/PROTOCOL.md` · **Эксперимент:** `EXP-002` · ветка `exp/002-real-audio-validation`
 **Цель:** доказать, что MOON PHASE помогает на реальном аудио и не портит хорошие исходные пары. Улучшение одной метрики успехом не считается.
 
