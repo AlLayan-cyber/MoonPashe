@@ -109,10 +109,18 @@ target_include_directories(MoonPhaseTrain PRIVATE source)
 target_compile_definitions(MoonPhaseTrain PRIVATE ${MOONPHASE_DEFINITIONS})
 target_link_libraries(MoonPhaseTrain PRIVATE juce::juce_core juce::juce_dsp juce::juce_gui_basics PUBLIC juce::juce_recommended_config_flags)
 
+# ------------------------------------------------------------------ EXP-002 measurement bench (experiment branch only)
+juce_add_console_app(MoonPhaseValidate PRODUCT_NAME "MoonPhaseValidate")
+target_sources(MoonPhaseValidate PRIVATE AI_COLLABORATION/EXPERIMENTS/EXP-002_real-audio-validation/ValidateMain.cpp ${MOONPHASE_CORE_SOURCES})
+target_include_directories(MoonPhaseValidate PRIVATE source AI_COLLABORATION/EXPERIMENTS/EXP-002_real-audio-validation)
+target_compile_definitions(MoonPhaseValidate PRIVATE ${MOONPHASE_DEFINITIONS})
+target_link_libraries(MoonPhaseValidate PRIVATE juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+
 if (MSVC)
     target_compile_options(MoonPhase PRIVATE /utf-8)
     target_compile_options(MoonPhaseTests PRIVATE /utf-8)
     target_compile_options(MoonPhaseTrain PRIVATE /utf-8)
+    target_compile_options(MoonPhaseValidate PRIVATE /utf-8)
 endif()
 
 enable_testing()

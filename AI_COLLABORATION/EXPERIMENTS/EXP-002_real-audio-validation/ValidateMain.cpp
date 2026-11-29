@@ -1,0 +1,1061 @@
+// EXP-002 MoonPhaseValidate
+//
+//   MoonPhaseValidate selftest <outDir> [--save-signals]   bench self-check on synthetic signals with known answers
+//   MoonPhaseValidate mutants  <outDir>                    the self-check must FAIL for each deliberately broken estimator
+//   MoonPhaseValidate run      <inputDir> <outDir>         real-audio protocol (PROTOCOL.md); not to be run before the bench review
+//
+// The self-check verifies the MEASURING INSTRUMENT, not MOON PHASE. Synthetic results are never
+// reported as evidence of the plugin's quality (BENCH_REPORT.md, "independence").
+#include <juce_audio_formats/juce_audio_formats.h>
+#include <juce_audio_processors/juce_audio_processors.h>
+#include "PluginProcessor.h"
+#include "Parameters.h"
+#include "Criteria.h"
+
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <set>
+
+using namespace vb;
+namespace param = moonphase::param;
+
+//==============================================================================
+// Result rows
+struct Row { std::string suite, id, quantity, unit, truth, measured; double error = NaN, tol = NaN; bool pass = false; std::string note; };
+static std::vector<Row> rows;
+static std::string g_outDir;
+static bool g_saveSignals = false;
+static std::ofstream g_signals;
+
+static std::string num (double v, int d = 6)
+{
+    if (std::isnan (v)) return "nan";
+    if (std::isinf (v)) return v > 0 ? "inf" : "-inf";
+    std::ostringstream o; o.setf (std::ios::fixed); o.precision (d); o << v; return o.str();
+}
+
+static void rec (const std::string& suite, const std::string& id, const std::string& q, const std::string& unit,
+                 double truth, double meas, double tol, const std::string& note = {}, bool wrapDeg = false)
+{
+    double err = meas - truth;
+    if (wrapDeg) err = std::remainder (err, 360.0);
+    err = std::abs (err);
+    if (std::isinf (truth) && std::isinf (meas) && (truth > 0) == (meas > 0)) err = 0.0;
+    Row r { suite, id, q, unit, num (truth), num (meas), err, tol, std::isfinite (err) && err <= tol, note };
+    rows.push_back (r);
+}
+
+static void recCat (const std::string& suite, const std::string& id, const std::string& q, const std::string& truth,
+                    const std::string& meas, const std::string& note = {})
+{
+    rows.push_back ({ suite, id, q, "-", truth, meas, truth == meas ? 0.0 : 1.0, 0.0, truth == meas, note });
+}
+
+static void saveSignal (const std::string& name, const Vec& x, double sr, const std::string& params)
+{
+    if (g_signals.is_open())
+        g_signals << name << "," << std::hex << fnv1a (x) << std::dec << "," << x.size() << "," << sr << ",\"" << params << "\"\n";
+    if (! g_saveSignals) return;
+    juce::File f (juce::String (g_outDir) + "/signals/" + name + ".wav");
+    f.getParentDirectory().createDirectory();
+    f.deleteFile();
+    std::unique_ptr<juce::OutputStream> os (f.createOutputStream().release());
+    juce::WavAudioFormat wav;
+    auto opts = juce::AudioFormatWriterOptions().withSampleRate (sr).withNumChannels (1).withBitsPerSample (32)
+                    .withSampleFormat (juce::AudioFormatWriterOptions::SampleFormat::floatingPoint);
+    auto w = wav.createWriterFor (os, opts);
+    if (w == nullptr) return;
+    juce::AudioBuffer<float> b (1, (int) x.size());
+    for (size_t i = 0; i < x.size(); ++i) b.setSample (0, (int) i, (float) x[i]);
+    w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples());
+}
+
+//==============================================================================
+// Synthetic "music" for the bench: kick pattern + bass line (bench-only models and seeds).
+struct Pair { Vec kick, bass; std::vector<long> onsets; };
+static Pair makePair (double sr, double seconds, unsigned seed, double kickClick = 0.4, double bassAmp = 0.25)
+{
+    const size_t n = (size_t) (seconds * sr);
+    Pair p;
+    p.kick.assign (n, 0.0);
+    p.onsets = gen::onsets (n, sr, 0.30, 0.50, 3.0, seed);
+    gen::KickSpec k; k.click = kickClick;
+    std::mt19937_64 rng (seed * 7 + 1);
+    std::uniform_real_distribution<double> lev (-6.0, 0.0);
+    for (size_t i = 0; i < p.onsets.size(); ++i)
+        gen::addKick (p.kick, sr, p.onsets[i], 0.5 * std::pow (10.0, lev (rng) / 20.0), k, seed + (unsigned) i);
+    std::vector<std::pair<long, double>> notes;
+    const double scale[] = { 41.2, 43.65, 49.0, 55.0, 61.74, 65.41 };
+    std::uniform_int_distribution<int> pick (0, 5);
+    for (size_t i = 0; i < p.onsets.size(); i += 2)
+        notes.push_back ({ p.onsets[i] - (long) (0.02 * sr), scale[pick (rng)] });
+    if (notes.empty() || notes[0].first > 0) notes.insert (notes.begin(), { 0L, 41.2 });
+    notes[0].first = std::max (0L, notes[0].first);
+    p.bass = gen::bass (n, sr, notes, bassAmp);
+    return p;
+}
+
+//==============================================================================
+// Suite D: delay estimator
+static void suiteDelay (double sr)
+{
+    const std::string S = "D";
+    const auto noise = gen::white ((size_t) (4.0 * sr), 0.1, 1001);
+    saveSignal ("D_white_seed1001", noise, sr, "white rms 0.1, 4 s");
+    const double tolBroad = 0.1;      // samples
+    for (double d : { 0.0, 1.0, -1.0, 0.5, -0.5, 0.001, 0.999, 13.37, -0.005 * sr - 0.25, 0.010 * sr - 0.1 })
+        for (bool inv : { false, true })
+        {
+            auto y = ref::delay (noise, d, sr);
+            if (inv) y = scale (y, -1.0);
+            const auto e = estimateDelay (noise, y, sr, 12.0);
+            const std::string id = "white d=" + num (d, 3) + (inv ? " inv" : "");
+            rec (S, id, "delay", "samples", d, e.delaySamples, tolBroad);
+            recCat (S, id, "polarity", inv ? "inverted" : "normal", e.inverted ? "inverted" : "normal");
+            recCat (S, id, "status", "ok", statusName (e.status));
+        }
+    // LF music (kick+bass mix), band 20-300 Hz
+    const auto p = makePair (sr, 12.0, 2002);
+    const auto mix = add (p.kick, p.bass);
+    saveSignal ("D_mix_seed2002", mix, sr, "kick+bass 12 s");
+    for (double ms : { 0.0, 0.3, -2.1, 4.7, 9.5 })
+        for (bool inv : { false, true })
+        {
+            auto y = ref::delay (mix, ms * 0.001 * sr, sr);
+            if (inv) y = scale (y, -1.0);
+            const auto e = estimateDelay (mix, y, sr, 12.0, 20.0, 300.0);
+            const std::string id = "LF mix d=" + num (ms, 2) + " ms" + (inv ? " inv" : "");
+            rec (S, id, "delay", "ms", ms, e.delaySamples / sr * 1000.0, 0.02);
+            recCat (S, id, "polarity", inv ? "inverted" : "normal", e.inverted ? "inverted" : "normal");
+        }
+    // noise on the output (SNR 10 dB)
+    for (unsigned seed = 0; seed < 5; ++seed)
+    {
+        auto y = add (ref::delay (noise, 7.25, sr), gen::white (noise.size(), 0.1 * 0.316, 3000 + seed));
+        const auto e = estimateDelay (noise, y, sr, 12.0);
+        rec (S, "white SNR10 d=7.25 seed " + std::to_string (3000 + seed), "delay", "samples", 7.25, e.delaySamples, 0.25);
+    }
+    // edge / fail cases: the estimator must SAY it cannot answer
+    {
+        const auto e = estimateDelay (noise, ref::delay (noise, 0.015 * sr, sr), sr, 10.0);
+        recCat (S, "beyond range (15 ms, max 10)", "status", "out_of_range", statusName (e.status));
+        const auto z = Vec (noise.size(), 0.0);
+        recCat (S, "silent output", "status", "silent", statusName (estimateDelay (noise, z, sr, 10.0).status));
+        recCat (S, "silent input", "status", "silent", statusName (estimateDelay (z, noise, sr, 10.0).status));
+        const auto s = gen::sine ((size_t) (4.0 * sr), sr, 55.0, 0.3);
+        const auto es = estimateDelay (s, ref::delay (s, 0.003 * sr, sr), sr, 25.0, 20.0, 300.0);
+        recCat (S, "pure 55 Hz sine, 3 ms (period 18.2 ms)", "status", "ambiguous", statusName (es.status),
+                "peak ratio " + num (es.peakRatio, 3));
+    }
+}
+
+// Suite P: per-band phase; suite F: frequency of the -90 deg point
+static void suitePhaseFreq (double sr)
+{
+    const auto x = gen::white ((size_t) (12.0 * sr), 0.1, 4004);
+    saveSignal ("P_white_seed4004", x, sr, "white rms 0.1, 12 s");
+    const auto bands = thirdOctaves (31.5, 315.0);
+    for (double th : { 0.0, 30.0, 90.0, -90.0, 179.0, -179.0, 180.0 })
+    {
+        const auto y = ref::rotate (x, th * PI / 180.0, sr);
+        const auto ph = bandPhases (welch (x, y, sr), bands);
+        double worst = 0.0, worstFc = 0.0, meas = 0.0;
+        for (const auto& b : ph) { const double e = std::abs (std::remainder (b.deg - th, 360.0)); if (e >= worst) { worst = e; worstFc = b.fc; meas = b.deg; } }
+        rec ("P", "rotation " + num (th, 0) + " deg, worst band " + num (worstFc, 1) + " Hz", "phase", "deg", th, meas, 0.5, {}, true);
+    }
+    for (unsigned seed = 0; seed < 3; ++seed)
+    {
+        const double th = 60.0;
+        auto y = add (ref::rotate (x, th * PI / 180.0, sr), gen::white (x.size(), 0.01, 5000 + seed));   // SNR 20 dB
+        const auto ph = bandPhases (welch (x, y, sr), bands);
+        double worst = 0.0, meas = th, coh = 1.0;
+        for (const auto& b : ph) { const double e = std::abs (std::remainder (b.deg - th, 360.0)); if (e >= worst) { worst = e; meas = b.deg; coh = b.coherence; } }
+        rec ("P", "rotation 60 deg + noise SNR 20 dB seed " + std::to_string (5000 + seed), "phase", "deg", th, meas, 3.0,
+             "coherence " + num (coh, 3), true);
+    }
+    for (double fc : { 30.0, 47.3, 100.0, 250.0, 1000.0 })
+    {
+        const auto y = ref::allpass1 (x, fc, sr);
+        const double f = frequencyAtPhase (welch (x, y, sr), -90.0, 10.0, 0.45 * sr);
+        rec ("F", "1st-order all-pass fc " + num (fc, 1) + " Hz", "frequency", "Hz", fc, f, 0.005 * fc);
+    }
+}
+
+// Suite L: levels
+static void suiteLevels (double sr)
+{
+    const size_t n = (size_t) (12.0 * sr);
+    const auto bands = thirdOctaves (20.0, 16000.0);
+    // sines at band centres, each with its own level
+    Vec x (n, 0.0); std::vector<double> amps;
+    for (size_t i = 0; i < bands.size(); ++i)
+    {
+        const double a = std::pow (10.0, (-6.0 - 3.0 * (double) (i % 19)) / 20.0);
+        amps.push_back (a);
+        const auto s = gen::sine (n, sr, bands[i].fc, a, 0.3 * (double) i);
+        for (size_t k = 0; k < n; ++k) x[k] += s[k];
+    }
+    saveSignal ("L_sines", x, sr, "one sine per third-octave centre");
+    const auto w = welch (x, x, sr);
+    const auto lev = bandLevelsDb (w, bands);
+    for (size_t i = 0; i < bands.size(); ++i)
+        rec ("L", "sine " + num (bands[i].fc, 1) + " Hz", "band level", "dB", db20 (amps[i] / std::sqrt (2.0)), lev[i], 0.02);
+    // white noise: statistical tolerance 3 sigma
+    for (unsigned seed : { 6001u, 6002u, 6003u })
+    {
+        const double rms = 0.05;
+        const auto z = gen::white (n, rms, seed);
+        const auto wz = welch (z, z, sr);
+        for (const auto& b : thirdOctaves (25.0, 16000.0))
+        {
+            const bool pick = std::abs (b.fc - 24.8) < 1.0 || std::abs (b.fc - 99.2) < 1.0 || std::abs (b.fc - 1000.0) < 1.0 || std::abs (b.fc - 8063.0) < 5.0;
+            if (! pick) continue;
+            const auto s = bandSums (wz, b.lo, b.hi);
+            const double truth = db10 (rms * rms * (double) s.bins * wz.binHz() / (0.5 * sr));
+            const double sigma = std::sqrt (1.5 * 1.05 / ((double) s.bins * (double) wz.frames));
+            rec ("L", "white seed " + std::to_string (seed) + " band " + num (b.fc, 0) + " Hz", "band level", "dB", truth, db10 (s.xx),
+                 4.343 * 3.0 * sigma, "3 sigma, " + std::to_string (s.bins) + " bins x " + std::to_string (wz.frames) + " frames");
+        }
+    }
+    // known change: bell +1.5 dB at 63 Hz measured through M4 on sines at 40 / 63 / 100 Hz
+    {
+        Vec b0 (n, 0.0);
+        for (double f : { 40.0, 63.0, 100.0, 200.0 }) { const auto s = gen::sine (n, sr, f, 0.1); for (size_t k = 0; k < n; ++k) b0[k] += s[k]; }
+        const auto b1 = ref::bellZeroPhase (b0, sr, 63.0, 1.5, 1.0);
+        const auto wb = welch (b0, b1, sr);
+        const auto tb = thirdOctaves (20.0, 250.0);
+        const auto lb = bandLevelsDb (wb, tb, false), la = bandLevelsDb (wb, tb, true);
+        for (double f : { 40.0, 63.0, 100.0, 200.0 })
+            for (size_t i = 0; i < tb.size(); ++i)
+                if (f >= tb[i].lo && f < tb[i].hi)
+                {
+                    const double o = std::log2 (f / 63.0) / 0.5;
+                    const double truth = 1.5 * std::exp (-0.5 * o * o * 4.0);
+                    rec ("L", "bell +1.5 dB @63, sine " + num (f, 0) + " Hz", "level change", "dB", truth, la[i] - lb[i], 0.02);
+                }
+    }
+    // edges: digital silence and full scale
+    {
+        const auto z = Vec (n, 0.0);
+        const auto l = bandLevelsDb (welch (z, z, sr), thirdOctaves (63.0, 63.0));
+        recCat ("L", "digital silence", "band level", "-inf", std::isinf (l[0]) && l[0] < 0 ? "-inf" : num (l[0]));
+        const auto s = gen::sine (n, sr, 1000.0 * std::pow (2.0, 0.0), 1.0);
+        const auto lf = bandLevelsDb (welch (s, s, sr), thirdOctaves (1000.0, 1000.0));
+        rec ("L", "full-scale sine 1 kHz", "band level", "dB", db20 (1.0 / std::sqrt (2.0)), lf[0], 0.02);
+    }
+}
+
+// Suite I: summation index (analytic truth)
+static void suiteIndex (double sr)
+{
+    const size_t n = (size_t) (6.0 * sr);
+    const std::vector<char> all (n, 1);
+    for (double a2 : { 1.0, 0.5 })
+        for (double phi : { 0.0, 60.0, 90.0, 120.0, 179.0, 180.0 })
+        {
+            const auto k = gen::sine (n, sr, 60.0, 0.3), b = gen::sine (n, sr, 60.0, 0.3 * a2, phi * PI / 180.0);
+            const double c = std::cos (phi * PI / 180.0);
+            const double truthLin = (1.0 + a2 * a2 + 2.0 * a2 * c) / (1.0 + a2 * a2);
+            const double truth = truthLin < 1e-8 ? -80.0 : db10 (truthLin);
+            const auto kb = bandpass (k, sr, 20.0, 150.0), bb = bandpass (b, sr, 20.0, 150.0);
+            double meas = summationIndexDb (kb, bb, all, 1);
+            if (meas < -80.0) meas = -80.0;
+            rec ("I", "60 Hz sines a2=" + num (a2, 1) + " phi=" + num (phi, 0), "index", "dB", truth, meas, 0.05,
+                 truthLin < 1e-8 ? "both clamped at -80 dB" : "");
+        }
+    // per-hit index through detection + band filter vs. truth from the clean components over true windows
+    for (unsigned seed : { 7001u, 7002u })
+    {
+        const auto p = makePair (sr, 12.0, seed, 0.0);
+        const auto bassShifted = ref::delay (p.bass, 0.004 * sr, sr);
+        saveSignal ("I_pair_kick_" + std::to_string (seed), p.kick, sr, "makePair seed, click 0");
+        const auto m = pairMetrics (p.kick, p.bass, bassShifted, sr);
+        recCat ("I", "seed " + std::to_string (seed), "hit count", std::to_string (p.onsets.size()), std::to_string (m.hits));
+        const size_t nh = std::min ((size_t) m.hits, p.onsets.size());
+        double worst = 0.0, wt = 0.0, wm = 0.0;
+        for (size_t h = 0; h < nh; ++h)
+        {
+            double ss = 0, kk = 0, bb = 0;
+            for (long i = p.onsets[h] - (long) (0.010 * sr); i < p.onsets[h] + (long) (0.150 * sr); ++i)
+            {
+                if (i < 0 || i >= (long) p.kick.size()) continue;
+                const double s = p.kick[(size_t) i] + p.bass[(size_t) i];
+                ss += s * s; kk += p.kick[(size_t) i] * p.kick[(size_t) i]; bb += p.bass[(size_t) i] * p.bass[(size_t) i];
+            }
+            const double truth = db10 (ss / (kk + bb));
+            const double e = std::abs (m.perHitBefore[h] - truth);
+            if (e >= worst) { worst = e; wt = truth; wm = m.perHitBefore[h]; }
+        }
+        rec ("I", "seed " + std::to_string (seed) + " worst hit", "per-hit index", "dB", wt, wm, 0.1,
+             "truth: unfiltered components over generator windows; measured: detected onsets + 20-150 Hz filter");
+    }
+}
+
+// Suite O: onsets; suite A: transient figures; suite T: local timing shift
+static void suiteTransients (double sr)
+{
+    for (unsigned seed : { 8001u, 8002u, 8003u })
+        for (double click : { 0.0, 0.5 })
+        {
+            const auto p = makePair (sr, 12.0, seed, click);
+            const auto hits = detectHits (p.kick, sr);
+            const std::string id = "seed " + std::to_string (seed) + (click > 0 ? " click" : " no click");
+            recCat ("O", id, "hit count", std::to_string (p.onsets.size()), std::to_string (hits.size()));
+            double worst = 0.0, wt = 0.0, wm = 0.0;
+            for (size_t i = 0; i < std::min (hits.size(), p.onsets.size()); ++i)
+            {
+                const double e = std::abs ((double) (hits[i].onset - p.onsets[i])) / sr * 1000.0;
+                if (e >= worst) { worst = e; wt = p.onsets[i] / sr * 1000.0; wm = hits[i].onset / sr * 1000.0; }
+            }
+            rec ("O", id + " worst onset", "onset", "ms", wt, wm, 1.0);
+        }
+    // edges: no kick, hits 100 ms apart, a hit at the very start, a hit cut by the end, level steps around -30 dB
+    {
+        const size_t n = (size_t) (4.0 * sr);
+        gen::KickSpec k;
+        rows.push_back ({ "O", "bass stem fed to the detector (info)", "hit count", "-", "-", std::to_string (detectHits (makePair (sr, 4.0, 8100).bass, sr).size()),
+                          NaN, NaN, true, "dev1 expected 0; contract: the detector runs on the KICK stem - note onsets of other instruments are onsets too (limitation L-3)" });
+        Vec x (n, 0.0);
+        gen::addKick (x, sr, (long) (1.0 * sr), 0.5, k, 1); gen::addKick (x, sr, (long) (1.1 * sr), 0.5, k, 2);
+        recCat ("O", "two hits 100 ms apart", "hit count", "2", std::to_string (detectHits (x, sr).size()));
+        Vec y (n, 0.0); gen::addKick (y, sr, 0, 0.5, k, 3); gen::addKick (y, sr, n - (long) (0.1 * sr), 0.5, k, 4);
+        recCat ("O", "hit at sample 0 + hit cut by the end", "hit count", "2", std::to_string (detectHits (y, sr).size()));
+        for (double rel : { -29.0, -31.0 })
+        {
+            Vec z (n, 0.0); gen::addKick (z, sr, (long) (0.5 * sr), 0.5, k, 5); gen::addKick (z, sr, (long) (2.0 * sr), 0.5 * std::pow (10.0, rel / 20.0), k, 6);
+            recCat ("O", "second hit at " + num (rel, 0) + " dB (threshold -30)", "hit count", rel > -30.0 ? "2" : "1", std::to_string (detectHits (z, sr).size()));
+        }
+    }
+    // attack time on a 1 kHz carrier with a linear ramp T: 10-90 % = 0.8 T
+    for (double T : { 2.0, 5.0, 10.0 })
+    {
+        const size_t n = (size_t) (1.0 * sr);
+        Vec x (n, 0.0);
+        const long on = (long) (0.2 * sr), L = (long) (T * 0.001 * sr);
+        for (long i = on; i < on + (long) (0.3 * sr); ++i)
+        {
+            const double g = i - on < L ? (double) (i - on) / (double) L : 1.0;
+            x[(size_t) i] = 0.5 * g * std::sin (2.0 * PI * 1000.0 * (double) (i - on) / sr);
+        }
+        const auto f = hitFigures (x, { { on, on + L, 0.5 } }, sr);
+        rec ("A", "linear ramp " + num (T, 0) + " ms", "attack 10-90%", "ms", 0.8 * T, f[0].attackMs, 0.2);
+    }
+    {
+        const size_t n = (size_t) (1.0 * sr);
+        const long on = (long) (0.2 * sr);
+        Vec x (n, 0.0);
+        for (long i = on; i < on + (long) (0.1 * sr); ++i) x[(size_t) i] = 0.4 * std::sin (2.0 * PI * 1000.0 * (double) (i - on) / sr);
+        // pre-signal: 5 ms burst of 1 kHz at amplitude 0.01 starting 15 ms before the onset
+        for (long i = on - (long) (0.015 * sr); i < on - (long) (0.010 * sr); ++i) x[(size_t) i] = 0.01 * std::sin (2.0 * PI * 1000.0 * (double) i / sr);
+        const auto f = hitFigures (x, { { on, on, 0.4 } }, sr);
+        rec ("A", "1 kHz sine 0.4", "peak", "dB", db20 (0.4), f[0].peakDb, 0.02);
+        rec ("A", "1 kHz sine, 50 ms window", "crest factor", "dB", db20 (std::sqrt (2.0)), f[0].crestDb, 0.02);
+        rec ("A", "pre-burst 5 ms of 0.01 amplitude", "pre energy", "dB", db10 (0.01 * 0.01 / 2.0 * 0.005 * sr), f[0].preDb, 0.05);
+    }
+    // local timing shift of the sum inside hit windows
+    const auto p = makePair (sr, 6.0, 8200);
+    const auto s = add (p.kick, p.bass);
+    for (double ms : { 0.0, 0.1, -0.37, 1.0 })
+    {
+        const auto s2 = ref::delay (s, ms * 0.001 * sr, sr);
+        const long a = p.onsets[2] - (long) (0.010 * sr), b = p.onsets[2] + (long) (0.150 * sr);
+        rec ("T", "sum shifted " + num (ms, 2) + " ms", "local shift", "ms", ms, localShiftSamples (s, s2, a, b, (long) (0.002 * sr)) / sr * 1000.0, 0.02);
+    }
+}
+
+// Suite C: clicks
+static void suiteClicks (double sr)
+{
+    const auto p = makePair (sr, 6.0, 9001, 0.4);
+    const double hfRms = 1.0e-4;                   // -80 dBFS white floor (hi-hat-like air)
+    const auto base = add (add (p.kick, p.bass), gen::white (p.kick.size(), hfRms, 9002));
+    saveSignal ("C_base", base, sr, "kick+bass+white -80 dBFS");
+    recCat ("C", "clean vs itself", "new clicks", "0", std::to_string (newClicks (base, base, sr).size()));
+    // the same material shifted by 3 ms (as TRACK ALIGN would) - after removing the shift: no clicks
+    {
+        const auto sh = ref::delay (base, std::round (0.003 * sr), sr);
+        const auto e = estimateDelay (base, sh, sr, 40.0);
+        recCat ("C", "3 ms shifted copy, shift removed", "new clicks", "0",
+                std::to_string (newClicks (ref::delay (base, std::round (e.delaySamples), sr), sh, sr).size()));
+        recCat ("C", "3 ms shifted copy, shift NOT removed (shows why it must be)", "new clicks", ">0",
+                newClicks (base, sh, sr).empty() ? "0" : ">0", "expected failure mode of a naive comparison");
+    }
+    for (double relDb : { 50.0, 40.0, 30.0, 20.0 })
+    {
+        auto x = base;
+        const std::vector<long> pos { (long) (0.77 * sr), (long) (2.31 * sr), (long) (4.05 * sr) };
+        for (long q : pos) x[(size_t) q] += hfRms * std::pow (10.0, relDb / 20.0);
+        const auto c = newClicks (base, x, sr);
+        int found = 0;
+        for (long q : pos) for (long f : c) if (std::abs (f - q) <= (long) (0.001 * sr)) { ++found; break; }
+        const std::string id = "3 single-sample clicks at +" + num (relDb, 0) + " dB re HF rms";
+        if (relDb >= 40.0)
+        {
+            recCat ("C", id, "detected", "3", std::to_string (found));
+            recCat ("C", id, "false", "0", std::to_string ((int) c.size() - found));
+        }
+        else
+            rows.push_back ({ "C", id, "detected (grey zone, info)", "-", "-", std::to_string (found) + "/3", NaN, NaN, true, "below the declared +40 dB guarantee" });
+    }
+}
+
+// Suite S: stereo figures
+static void suiteStereo (double sr)
+{
+    const auto l = bandpass (gen::white ((size_t) (8.0 * sr), 0.1, 9101), sr, 40.0, 4000.0);
+    for (double th : { 0.0, 45.0, 90.0, 150.0, 180.0 })
+        for (double a : { 1.0, 0.5 })
+        {
+            const auto r = scale (ref::rotate (l, th * PI / 180.0, sr), a);
+            const auto f = stereoFigures (l, r);
+            const double c = std::cos (th * PI / 180.0);
+            const std::string id = "theta " + num (th, 0) + " a " + num (a, 1);
+            rec ("S", id, "ICC", "-", c, f.icc, 0.002);
+            const double ml = (1.0 + a * a + 2.0 * a * c) / (2.0 * (1.0 + a * a));
+            rec ("S", id, "mono loss", "dB", ml < 1e-9 ? -90.0 : db10 (ml), std::max (f.monoLossDb, -90.0), 0.02, ml < 1e-9 ? "clamped -90" : "");
+            const double wid = (1.0 + a * a - 2.0 * a * c) / (1.0 + a * a + 2.0 * a * c);
+            if (wid > 1e-9 && wid < 1e9) rec ("S", id, "width S/M", "dB", db10 (wid), f.widthDb, 0.02);
+            rec ("S", id, "balance R/L", "dB", db20 (a), f.balanceDb, 0.02);
+        }
+    const auto f = stereoFigures (l, Vec (l.size(), 0.0));
+    recCat ("S", "right channel silent", "ICC", "nan", std::isnan (f.icc) ? "nan" : num (f.icc));
+}
+
+//==============================================================================
+// Suite V: verdict rules. (1) logic at the thresholds with fabricated metrics,
+// (2) end-to-end on fabricated renders with KNOWN degradations (fail cases).
+static PairMetrics neutralMetrics()
+{
+    PairMetrics m;
+    m.hits = 10; m.idxHitBefore = -3.0; m.idxHitAfter = -3.0; m.idxBetweenBefore = 0.0; m.idxBetweenAfter = 0.0;
+    m.bandFc = { 40, 50, 63 }; m.bandHitDelta = { 0, 0, 0 }; m.bandBetweenDelta = { 0, 0, 0 }; m.bassDelta = { 0, 0, 0 };
+    m.peakDropDb = 0; m.attackSlowerMs = 0; m.preRiseDb = 0; m.maxHfDelta = 0; m.newClicks = 0;
+    m.perHitBefore.assign (10, -3.0); m.perHitAfter.assign (10, -3.0);
+    return m;
+}
+
+static void suiteVerdictLogic()
+{
+    const auto& t = thr();
+    const double e = 0.01;
+    auto check = [] (const std::string& id, const PairMetrics& m, const std::string& want)
+    { recCat ("V", id, "verdict", want, judgePair (m).result); };
+    { auto m = neutralMetrics(); check ("identity", m, "no_improvement"); }
+    { auto m = neutralMetrics(); m.idxHitAfter = m.idxHitBefore + t.minGainDb + e; check ("gain thr+0.01", m, "improvement"); }
+    { auto m = neutralMetrics(); m.idxHitAfter = m.idxHitBefore + t.minGainDb - e; check ("gain thr-0.01", m, "no_improvement"); }
+    auto withGain = [&] { auto m = neutralMetrics(); m.idxHitAfter = m.idxHitBefore + 3.0; return m; };
+    { auto m = withGain(); m.bandHitDelta[1] = -t.maxBandLossDb - e; check ("band loss (hit) thr+0.01", m, "degraded"); }
+    { auto m = withGain(); m.bandHitDelta[1] = -t.maxBandLossDb + e; check ("band loss (hit) thr-0.01", m, "improvement"); }
+    { auto m = withGain(); m.bandBetweenDelta[0] = -t.maxBandLossDb - e; check ("band loss (between) thr+0.01", m, "degraded"); }
+    { auto m = withGain(); m.bassDelta[2] = t.maxBassTimbreDb + e; check ("bass timbre +thr+0.01", m, "degraded"); }
+    { auto m = withGain(); m.bassDelta[2] = -(t.maxBassTimbreDb + e); check ("bass timbre -thr-0.01", m, "degraded"); }
+    { auto m = withGain(); m.bassDelta[2] = t.maxBassTimbreDb - e; check ("bass timbre thr-0.01", m, "improvement"); }
+    { auto m = withGain(); m.peakDropDb = t.maxPeakDropDb + e; check ("peak drop thr+0.01", m, "degraded"); }
+    { auto m = withGain(); m.peakDropDb = t.maxPeakDropDb - e; check ("peak drop thr-0.01", m, "improvement"); }
+    { auto m = withGain(); m.attackSlowerMs = t.maxAttackSlowerMs + e; check ("attack slower thr+0.01", m, "degraded"); }
+    { auto m = withGain(); m.preRiseDb = t.maxPreRiseDb + e; check ("pre rise thr+0.01", m, "degraded"); }
+    { auto m = withGain(); m.maxHfDelta = t.maxHfChangeDb + e; check ("HF change thr+0.01", m, "degraded"); }
+    { auto m = withGain(); m.newClicks = 1; check ("one new click", m, "degraded"); }
+    { auto m = withGain(); m.bandHitDelta[0] = NaN; m.bassDelta[0] = NaN; check ("bands below floor are not judged", m, "improvement"); }
+    // 4.2
+    { auto m = neutralMetrics(); recCat ("V", "4.2 identity", "unchanged", "yes", practicallyUnchanged (m) ? "yes" : "no"); }
+    { auto m = neutralMetrics(); m.bandHitDelta[0] = t.unchangedM2Db + e; recCat ("V", "4.2 M2 thr+0.01", "unchanged", "no", practicallyUnchanged (m) ? "yes" : "no"); }
+    { auto m = neutralMetrics(); m.peakDropDb = -(t.unchangedPeakDb + e); recCat ("V", "4.2 peak rise thr+0.01", "unchanged", "no", practicallyUnchanged (m) ? "yes" : "no"); }
+    // 4.3 FOLLOW
+    {
+        auto m = neutralMetrics();
+        m.perHitAfter = m.perHitBefore; m.perHitAfter[0] -= 0.6;                         // 1 of 10 worse: 10 % -> pass
+        recCat ("V", "FOLLOW 10 % hits worse", "pass", "yes", judgeFollow (m, nullptr).pass ? "yes" : "no");
+        m.perHitAfter[1] -= 0.6;                                                          // 20 % -> fail
+        recCat ("V", "FOLLOW 20 % hits worse", "pass", "no", judgeFollow (m, nullptr).pass ? "yes" : "no");
+        auto m2 = neutralMetrics(); m2.perHitAfter[3] -= 2.01;
+        recCat ("V", "FOLLOW one hit -2.01 dB", "pass", "no", judgeFollow (m2, nullptr).pass ? "yes" : "no");
+        auto m3 = neutralMetrics(); m3.idxBetweenAfter += 0.51;
+        recCat ("V", "FOLLOW between-hits change 0.51 dB", "pass", "no", judgeFollow (m3, nullptr).pass ? "yes" : "no");
+    }
+    // M10
+    {
+        std::string why;
+        recCat ("V", "M10 identical", "stable", "yes", stable ({ { true, false, -2.0, 30 }, { true, false, -2.0, 30 }, { true, false, -2.0, 30 } }, why) ? "yes" : "no");
+        recCat ("V", "M10 delay spread 0.49", "stable", "yes", stable ({ { true, false, -2.0, 30 }, { true, false, -1.51, 30 }, { true, false, -2.0, 30 } }, why) ? "yes" : "no");
+        recCat ("V", "M10 delay spread 0.51", "stable", "no", stable ({ { true, false, -2.0, 30 }, { true, false, -1.49, 30 }, { true, false, -2.0, 30 } }, why) ? "yes" : "no");
+        recCat ("V", "M10 polarity differs", "stable", "no", stable ({ { true, false, -2.0, 30 }, { true, true, -2.0, 30 }, { true, false, -2.0, 30 } }, why) ? "yes" : "no");
+        recCat ("V", "M10 rotation spread 21", "stable", "no", stable ({ { true, false, -2.0, 30 }, { true, false, -2.0, 51 }, { true, false, -2.0, 40 } }, why) ? "yes" : "no");
+    }
+}
+
+static void suiteVerdictRenders (double sr)
+{
+    // ideal pair: bass phase-coherent with the kick body; "conflict": bass inverted and 2 ms late
+    const auto p = makePair (sr, 12.0, 9301, 0.4);
+    const auto good = p.bass;
+    const auto conflict = scale (ref::delay (p.bass, 0.002 * sr, sr), -1.0);
+    auto judge = [&] (const Vec& before, const Vec& after) { return judgePair (pairMetrics (p.kick, before, after, sr)); };
+
+    {
+        const auto m = pairMetrics (p.kick, good, good, sr);
+        recCat ("V", "render: identity on a good pair", "verdict", "no_improvement", judgePair (m).result);
+        recCat ("V", "render: identity on a good pair", "4.2 unchanged", "yes", practicallyUnchanged (m) ? "yes" : "no");
+        // protocol v1 absolute pre-echo rule (-30 dB re peak) on UNCHANGED material: shows why v1.1 uses the relative rule
+        rows.push_back ({ "V", "render: identity, protocol v1 pre-echo rule", "pre energy re peak (info)", "dB", "<= -30 (v1 rule)",
+                          num (m.v1PreAbsDb, 2), NaN, NaN, true, m.v1PreAbsDb > -30.0 ? "v1 rule would FAIL unchanged material -> replaced (v1.1)" : "v1 rule passes here" });
+        const auto m2 = pairMetrics (p.kick, good, ref::delay (good, 0.00005 * sr, sr), sr);
+        recCat ("V", "render: good pair, bass moved 0.05 ms", "4.2 unchanged", "yes", practicallyUnchanged (m2) ? "yes" : "no");
+    }
+    {
+        const auto v = judge (conflict, good);
+        std::string why; for (auto& r : v.reasons) why += r + "; ";
+        rows.push_back ({ "V", "render: random-phase bass, polarity+2 ms undone (info)", "verdict", "-", "-", v.result, NaN, NaN, true,
+                          "dev1 expected improvement, but the generator's bass is NOT phase-aligned to the kick: " + why });
+    }
+    // known-better pair: the bass contains a phase-coherent copy of the kick body (in phase by construction)
+    const auto coherent = add (scale (bandpass (p.kick, sr, 0.0, 120.0), 0.8), scale (p.bass, 0.5));
+    const auto cConflict = scale (coherent, -1.0);
+    {
+        const auto v = judge (cConflict, coherent);
+        std::string why; for (auto& r : v.reasons) why += r + "; ";
+        recCat ("V", "render: coherent bass, polarity conflict undone", "verdict", "improvement", v.result,
+                "OPEN F-1 (criteria, not bench): " + why);
+        const auto mm = pairMetrics (p.kick, cConflict, coherent, sr);
+        rows.push_back ({ "V", "render: coherent bass, polarity undone - M5b above 200 Hz (info, proposal)", "attack slower / peak drop", "ms / dB", "-",
+                          num (mm.attackSlowerHfMs, 2) + " / " + num (mm.peakDropHfDb, 2), NaN, NaN, true, "full-band M5: " + num (mm.attackSlowerMs, 2) + " ms" });
+        const auto w = judge (coherent, cConflict);
+        recCat ("V", "render: coherent bass made inverted", "verdict", "degraded", w.result);
+    }
+    recCat ("V", "render: random-phase bass made inverted+2 ms (made worse or not improved)", "verdict", "not improvement",
+            judge (good, conflict).result == "improvement" ? "improvement" : "not improvement");
+    recCat ("V", "render: fix + bass bell +1.5 dB @63 Hz", "verdict", "degraded", judge (conflict, ref::bellZeroPhase (good, sr, 63.0, 1.5, 1.0)).result);
+    {
+        auto c = good;
+        for (double t : { 1.13, 4.71, 8.22 }) c[(size_t) (t * sr)] += 0.05;
+        recCat ("V", "render: fix + 3 clicks", "verdict", "degraded", judge (conflict, c).result);
+    }
+    recCat ("V", "render: fix + broadband noise -40 dBFS", "verdict", "degraded", judge (conflict, add (good, gen::white (good.size(), 0.01, 9302))).result);
+    {
+        auto c = good;   // pre-echo: kick body copy 15 ms early at -6 dB, added to the processed bass
+        const auto adv = ref::delay (p.kick, -0.015 * sr, sr);
+        for (size_t i = 0; i < c.size(); ++i) c[i] += 0.5 * adv[i];
+        recCat ("V", "render: fix + pre-echo of the kick 15 ms early", "verdict", "degraded", judge (conflict, c).result);
+    }
+    // stereo rules
+    {
+        const auto base = bandpass (gen::white ((size_t) (8.0 * sr), 0.1, 9401), sr, 30.0, 8000.0);
+        const auto side = bandpass (gen::white (base.size(), 0.03, 9402), sr, 300.0, 8000.0);       // intended width above 300 Hz
+        Vec L = add (base, side), R = add (base, scale (side, -1.0));
+        auto lfRot = [&] (const Vec& x, double deg) { const auto lf = bandpass (x, sr, 0.0, 120.0); return add (add (x, scale (lf, -1.0)), ref::rotate (lf, deg * PI / 180.0, sr)); };
+        const auto Rbad = lfRot (R, 150.0);                                                        // LF phase problem
+        auto sj = [&] (const Vec& a, const Vec& b, const Vec& c, const Vec& d) { return judgeStereo (stereoMetrics (a, b, c, d, sr)).result; };
+        recCat ("V", "stereo: LF problem fixed", "verdict", "improved", sj (L, Rbad, L, R));
+        recCat ("V", "stereo: LF problem left as is", "verdict", "unchanged", sj (L, Rbad, L, Rbad));
+        recCat ("V", "stereo: no problem, untouched", "verdict", "unchanged", sj (L, R, L, R));
+        {
+            const auto Lc = add (base, scale (side, 0.6)), Rc = add (base, scale (side, -0.6));
+            recCat ("V", "stereo: LF fixed but width > 300 Hz narrowed 4.4 dB", "verdict", "degraded", sj (L, Rbad, Lc, Rc));
+        }
+        {
+            const auto mid = bandpass (R, sr, 800.0, 1250.0);
+            const auto R2 = add (add (R, scale (mid, -1.0)), ref::rotate (mid, 40.0 * PI / 180.0, sr));
+            recCat ("V", "stereo: no problem, 1 kHz band rotated 40 deg (width changes > 1 dB)", "verdict", "degraded", sj (L, R, L, R2),
+                    "dev1 expected unnecessary_change; by rule 4.4 a width change > 1 dB above 250 Hz is a degradation");
+            const auto L3 = add (add (L, scale (bandpass (L, sr, 800.0, 1250.0), -0.0559)), Vec (L.size(), 0.0));
+            const auto R3 = add (R, scale (bandpass (R, sr, 800.0, 1250.0), -0.0559));
+            recCat ("V", "stereo: no problem, 1 kHz band -0.5 dB on both channels", "verdict", "unnecessary_change", sj (L, R, L3, R3));
+        }
+    }
+}
+
+//==============================================================================
+// Rendering through an AudioProcessor exactly like a host: blocks of 512, sidechain on bus 1,
+// output compensated by the reported latency.
+struct Stereo { Vec l, r; };
+
+struct FakeProcessor final : juce::AudioProcessor
+{
+    int latency, extra; bool invert;
+    FakeProcessor (int lat, int ex, bool inv)
+        : juce::AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true)
+                                                 .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
+                                                 .withInput ("Sidechain", juce::AudioChannelSet::stereo(), true)),
+          latency (lat), extra (ex), invert (inv) {}
+    std::vector<std::vector<float>> hist;
+    long pos = 0;
+    const juce::String getName() const override { return "fake"; }
+    void prepareToPlay (double, int) override { setLatencySamples (latency); hist.assign (2, std::vector<float> (1 << 16, 0.0f)); pos = 0; }
+    void releaseResources() override {}
+    void processBlock (juce::AudioBuffer<float>& b, juce::MidiBuffer&) override
+    {
+        const int d = latency + extra;
+        for (int i = 0; i < b.getNumSamples(); ++i, ++pos)
+            for (int c = 0; c < 2; ++c)
+            {
+                hist[(size_t) c][(size_t) (pos & 0xFFFF)] = b.getSample (c, i);
+                const float v = hist[(size_t) c][(size_t) ((pos - d) & 0xFFFF)];
+                b.setSample (c, i, invert ? -v : v);
+            }
+    }
+    bool isBusesLayoutSupported (const BusesLayout&) const override { return true; }
+    double getTailLengthSeconds() const override { return 0.0; }
+    bool acceptsMidi() const override { return false; }
+    bool producesMidi() const override { return false; }
+    juce::AudioProcessorEditor* createEditor() override { return nullptr; }
+    bool hasEditor() const override { return false; }
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram (int) override {}
+    const juce::String getProgramName (int) override { return {}; }
+    void changeProgramName (int, const juce::String&) override {}
+    void getStateInformation (juce::MemoryBlock&) override {}
+    void setStateInformation (const void*, int) override {}
+};
+
+static Stereo renderThrough (juce::AudioProcessor& p, const Stereo& in, const Stereo* sc, double sr, long from = 0, long count = -1, bool compensate = true)
+{
+    const long n = (long) in.l.size();
+    if (count < 0) count = n - from;
+    const int lat = p.getLatencySamples() + (mut ("latency_off") ? 1 : 0);
+    const long total = count + (compensate ? lat : 0);
+    Stereo out { Vec ((size_t) count, 0.0), Vec ((size_t) count, 0.0) };
+    juce::MidiBuffer midi;
+    const int chans = std::max (p.getTotalNumInputChannels(), p.getTotalNumOutputChannels());
+    for (long pos = 0; pos < total; pos += 512)
+    {
+        const int len = (int) std::min (512L, total - pos);
+        juce::AudioBuffer<float> b (chans, len);
+        b.clear();
+        for (int i = 0; i < len; ++i)
+        {
+            const long src = from + pos + i;
+            if (src < from + count && src < n)
+            {
+                b.setSample (0, i, (float) in.l[(size_t) src]); b.setSample (1, i, (float) in.r[(size_t) src]);
+                if (sc != nullptr && chans >= 4) { b.setSample (2, i, (float) sc->l[(size_t) src]); b.setSample (3, i, (float) sc->r[(size_t) src]); }
+            }
+        }
+        p.processBlock (b, midi);
+        for (int i = 0; i < len; ++i)
+        {
+            const long dst = pos + i - (compensate ? lat : 0);
+            if (dst >= 0 && dst < count) { out.l[(size_t) dst] = b.getSample (0, i); out.r[(size_t) dst] = b.getSample (1, i); }
+        }
+    }
+    (void) sr;
+    return out;
+}
+
+struct PluginSetup
+{
+    bool ta = false, sc = false, follow = false, bypass = false, sidechain = true;
+    std::vector<std::pair<juce::String, float>> params;      // plain values
+    bool analyseTA = false, analyseSC = false;
+    long analysisFrom = 0;
+};
+
+struct PluginResult
+{
+    Stereo out; int latency = 0;
+    std::string taStatus = "-", scStatus = "-";
+    TaSolution ta; double taRotHz = 0.0;
+    std::vector<double> scRot;
+};
+
+static void setPlain (MoonPhaseAudioProcessor& p, const juce::String& id, float v)
+{
+    auto* prm = p.getState().getParameter (id);
+    prm->setValueNotifyingHost (prm->convertTo0to1 (v));
+}
+
+static std::unique_ptr<MoonPhaseAudioProcessor> makePlugin (const PluginSetup& s, double sr)
+{
+    auto p = std::make_unique<MoonPhaseAudioProcessor>();
+    auto layout = p->getBusesLayout();
+    if (! s.sidechain) layout.inputBuses.getReference (1) = juce::AudioChannelSet::disabled();
+    p->setBusesLayout (layout);
+    setPlain (*p, param::trackAlignOn, s.ta ? 1.0f : 0.0f);
+    setPlain (*p, param::stereoOn, s.sc ? 1.0f : 0.0f);
+    setPlain (*p, param::trackAlignFollow, s.follow ? 1.0f : 0.0f);
+    setPlain (*p, param::bypass, s.bypass ? 1.0f : 0.0f);
+    for (const auto& [id, v] : s.params) setPlain (*p, id, v);
+    p->prepareToPlay (sr, 512);
+    return p;
+}
+
+static std::string taStatusName (moonphase::AnalysisStatus s)
+{
+    using A = moonphase::AnalysisStatus;
+    switch (s)
+    {
+        case A::Result: return "Result"; case A::AlreadyAligned: return "AlreadyAligned"; case A::NoStableSolution: return "NoStableSolution";
+        case A::NoSafeImprovement: return "NoSafeImprovement"; case A::NoKickTransients: return "NoKickTransients";
+        case A::SidechainNotConnected: return "SidechainNotConnected"; case A::SidechainSilent: return "SidechainSilent";
+        case A::MainTooLow: return "MainTooLow"; case A::Capturing: return "Capturing(unfinished)"; case A::Calculating: return "Calculating";
+        case A::WaitingForAudio: return "WaitingForAudio"; case A::Idle: return "Idle"; case A::BlockOff: return "BlockOff";
+    }
+    return "?";
+}
+static std::string scStatusName (moonphase::StereoAnalysisStatus s)
+{
+    using S = moonphase::StereoAnalysisStatus;
+    switch (s)
+    {
+        case S::Corrected: return "Corrected"; case S::NoSafeImprovement: return "NoSafeImprovement"; case S::NoProblems: return "NoProblems";
+        case S::ProblemsFound: return "ProblemsFound"; case S::SignalTooLow: return "SignalTooLow"; case S::NeedsStereo: return "NeedsStereo";
+        case S::Capturing: return "Capturing(unfinished)"; case S::Calculating: return "Calculating"; case S::WaitingForAudio: return "WaitingForAudio";
+        case S::Idle: return "Idle"; case S::BlockOff: return "BlockOff";
+    }
+    return "?";
+}
+
+static PluginResult runPlugin (const PluginSetup& s, const Stereo& main, const Stereo* sc, double sr, bool render = true)
+{
+    PluginResult r;
+    auto p = makePlugin (s, sr);
+    if (s.analyseTA || s.analyseSC)
+    {
+        if (s.analyseTA) p->requestTrackAlignAnalysis();
+        if (s.analyseSC) p->requestStereoAnalysis();
+        const long len = std::min ((long) main.l.size() - s.analysisFrom, (long) (5.6 * sr));
+        renderThrough (*p, main, sc, sr, s.analysisFrom, len, false);
+        for (int i = 0; i < 600; ++i)
+        {
+            p->runPendingAnalysis();
+            const auto ta = p->getTrackAlignAnalysis().status;
+            const auto st = p->getStereoAnalysis().status;
+            const bool busy = (s.analyseTA && (ta == moonphase::AnalysisStatus::Calculating))
+                           || (s.analyseSC && (st == moonphase::StereoAnalysisStatus::Calculating));
+            if (! busy) break;
+            juce::Thread::sleep (10);
+        }
+        if (s.analyseTA)
+        {
+            const auto v = p->getTrackAlignAnalysis();
+            r.taStatus = taStatusName (v.status);
+            r.ta.valid = v.status == moonphase::AnalysisStatus::Result;
+            r.ta.delayMs = v.result.delayMs; r.ta.invert = v.result.invert; r.ta.rotationDeg = v.result.rotationDeg; r.taRotHz = v.result.rotationHz;
+            p->applyTrackAlignResult();
+        }
+        if (s.analyseSC)
+        {
+            r.scStatus = scStatusName (p->getStereoAnalysis().status);
+            p->applyPendingStereoSolution();
+            r.scStatus = scStatusName (p->getStereoAnalysis().status);
+            for (int b = 0; b < 6; ++b) r.scRot.push_back (p->getState().getRawParameterValue (param::stereoBandRotation (b))->load());
+        }
+        p->prepareToPlay (sr, 512);      // a fresh pass over the whole file with the applied settings
+    }
+    r.latency = p->getLatencySamples();
+    if (render) r.out = renderThrough (*p, main, sc, sr);
+    return r;
+}
+
+static double maxAbsDiff (const Stereo& a, const Stereo& b)
+{
+    double m = 0.0;
+    for (size_t i = 0; i < a.l.size(); ++i) m = std::max ({ m, std::abs (a.l[i] - b.l[i]), std::abs (a.r[i] - b.r[i]) });
+    return m;
+}
+
+static Vec toFloatPrecision (const Vec& x) { Vec y (x); for (auto& v : y) v = (double) (float) v; return y; }
+
+// Suite H: the harness path (fake processor with KNOWN latency/delay) and the real plugin with KNOWN parameters
+static void suiteHarness (double sr)
+{
+    const auto noise = toFloatPrecision (gen::white ((size_t) (3.0 * sr), 0.1, 9501));
+    const Stereo in { noise, noise };
+    for (int lat : { 0, 1, 511, 512, 513, 4000 })
+        for (int ex : { 0, 7 })
+            for (bool inv : { false, true })
+            {
+                FakeProcessor f (lat, ex, inv);
+                f.prepareToPlay (sr, 512);
+                const auto out = renderThrough (f, in, nullptr, sr);
+                const auto e = estimateDelay (in.l, out.l, sr, 5.0);
+                const std::string id = "fake latency " + std::to_string (lat) + " extra " + std::to_string (ex) + (inv ? " inv" : "");
+                rec ("H", id, "residual delay (estimator)", "samples", ex, e.delaySamples, 0.1,
+                     "dev1 used 1e-6 here: below the estimator's own resolution; exactness is checked by the null below");
+                {
+                    double m = 0.0;
+                    for (size_t i = (size_t) ex; i < noise.size(); ++i) m = std::max (m, std::abs (out.l[i] - (inv ? -noise[i - (size_t) ex] : noise[i - (size_t) ex])));
+                    rec ("H", id, "null vs input shifted by extra", "abs", 0.0, m, 0.0);
+                }
+                recCat ("H", id, "polarity", inv ? "inverted" : "normal", e.inverted ? "inverted" : "normal");
+            }
+
+    // real plugin: neutral null, and KNOWN manual delay / polarity (truth = the parameter, not the analysis)
+    const auto p = makePair (sr, 8.0, 9601);
+    const Stereo bass { toFloatPrecision (p.bass), toFloatPrecision (p.bass) }, kick { toFloatPrecision (p.kick), toFloatPrecision (p.kick) };
+    const Stereo wn { noise, toFloatPrecision (gen::white (noise.size(), 0.1, 9502)) };
+    {
+        PluginSetup s; s.ta = true; s.sc = true;
+        const auto r = runPlugin (s, wn, &kick, sr);
+        rows.push_back ({ "H", "plugin TA+SC on, neutral, white noise", "null max|y-x| (info)", "abs", "0", num (maxAbsDiff (r.out, wn), 12), NaN, NaN, true,
+                          "latency " + std::to_string (r.latency) + "; protocol N0 limit 1e-6" });
+        rec ("H", "plugin TA+SC on, neutral", "null vs N0 limit", "abs", 0.0, maxAbsDiff (r.out, wn), 1e-6);
+        PluginSetup b; b.bypass = true; b.ta = true; b.sc = true;
+        rec ("H", "plugin bypass", "null", "abs", 0.0, maxAbsDiff (runPlugin (b, wn, &kick, sr).out, wn), 1e-6);
+    }
+    for (double ms : { 0.0, 0.5, -3.0, 7.3, 1000.0 * 0.5 / sr, 30.0, -15.0 })
+        for (bool inv : { false, true })
+        {
+            PluginSetup s; s.ta = true; s.params = { { param::trackAlignDelay, (float) ms }, { param::trackAlignInvert, inv ? 1.0f : 0.0f } };
+            const auto r = runPlugin (s, wn, &kick, sr);
+            const auto e = estimateDelay (wn.l, r.out.l, sr, 40.0);
+            const auto* prm = s.params[0].first.toRawUTF8(); (void) prm;
+            auto pl = makePlugin (s, sr);
+            const double actual = pl->getState().getRawParameterValue (param::trackAlignDelay)->load();     // after parameter snapping
+            const std::string id = "plugin manual delay " + num (ms, 4) + " ms" + (inv ? " inv" : "");
+            rec ("H", id, "delay (truth = parameter value " + num (actual, 4) + ")", "ms", actual, e.delaySamples / sr * 1000.0, 0.002);
+            recCat ("H", id, "polarity", inv ? "inverted" : "normal", e.inverted ? "inverted" : "normal");
+        }
+    // repeatability: the full analysis -> apply -> render path twice
+    {
+        PluginSetup s; s.ta = true; s.analyseTA = true;
+        const auto conflict = Stereo { toFloatPrecision (scale (ref::delay (p.bass, 0.002 * sr, sr), -1.0)), {} };
+        const Stereo c2 { conflict.l, conflict.l };
+        const auto a = runPlugin (s, c2, &kick, sr), b = runPlugin (s, c2, &kick, sr);
+        recCat ("H", "analysis->apply->render twice", "bit-identical", "yes", fnv1a (a.out.l) == fnv1a (b.out.l) && fnv1a (a.out.r) == fnv1a (b.out.r) ? "yes" : "no",
+                "TA status " + a.taStatus + " (smoke test only, not a quality result)");
+    }
+}
+
+//==============================================================================
+static void writeRows (const std::string& path)
+{
+    std::ofstream f (path);
+    f << "suite,id,quantity,unit,truth,measured,abs_error,tolerance,pass,note\n";
+    for (const auto& r : rows)
+        f << r.suite << ",\"" << r.id << "\",\"" << r.quantity << "\"," << r.unit << "," << r.truth << "," << r.measured << ","
+          << num (r.error, 9) << "," << num (r.tol, 9) << "," << (r.pass ? "PASS" : "FAIL") << ",\"" << r.note << "\"\n";
+}
+
+static int runSelfTest (double sr, bool quiet)
+{
+    rows.clear();
+    suiteDelay (sr);
+    suitePhaseFreq (sr);
+    suiteLevels (sr);
+    suiteIndex (sr);
+    suiteTransients (sr);
+    suiteClicks (sr);
+    suiteStereo (sr);
+    suiteVerdictLogic();
+    suiteVerdictRenders (sr);
+    suiteHarness (sr);
+    int fails = 0;
+    for (const auto& r : rows) if (! r.pass) ++fails;
+    if (! quiet)
+        for (const auto& r : rows)
+            std::cout << (r.pass ? "  ok   " : "  FAIL ") << r.suite << " | " << r.id << " | " << r.quantity << " | truth " << r.truth
+                      << " | measured " << r.measured << " | err " << num (r.error, 6) << " / tol " << num (r.tol, 6) << (r.note.empty() ? "" : " | " + r.note) << "\n";
+    return fails;
+}
+
+//==============================================================================
+// Real-audio protocol (PROTOCOL.md). Each case folder holds case.txt with lines
+//   kick=<file>   bass=<file>   stereo=<file>   (any subset)
+static Stereo loadWav (const juce::File& f, double& sr)
+{
+    juce::AudioFormatManager fm; fm.registerBasicFormats();
+    std::unique_ptr<juce::AudioFormatReader> rd (fm.createReaderFor (f));
+    if (rd == nullptr) throw std::runtime_error ("cannot read " + f.getFullPathName().toStdString());
+    sr = rd->sampleRate;
+    juce::AudioBuffer<float> b ((int) rd->numChannels, (int) rd->lengthInSamples);
+    rd->read (&b, 0, (int) rd->lengthInSamples, 0, true, true);
+    Stereo s { Vec ((size_t) b.getNumSamples()), Vec ((size_t) b.getNumSamples()) };
+    for (int i = 0; i < b.getNumSamples(); ++i)
+    { s.l[(size_t) i] = b.getSample (0, i); s.r[(size_t) i] = b.getSample (std::min (1, b.getNumChannels() - 1), i); }
+    return s;
+}
+
+static void writeWav (const std::string& path, const Stereo& s, double sr)
+{
+    juce::File f (path); f.getParentDirectory().createDirectory(); f.deleteFile();
+    std::unique_ptr<juce::OutputStream> os (f.createOutputStream().release());
+    juce::WavAudioFormat wav;
+    auto w = wav.createWriterFor (os, juce::AudioFormatWriterOptions().withSampleRate (sr).withNumChannels (2).withBitsPerSample (32)
+                                         .withSampleFormat (juce::AudioFormatWriterOptions::SampleFormat::floatingPoint));
+    if (w == nullptr) return;
+    juce::AudioBuffer<float> b (2, (int) s.l.size());
+    for (size_t i = 0; i < s.l.size(); ++i) { b.setSample (0, (int) i, (float) s.l[i]); b.setSample (1, (int) i, (float) s.r[i]); }
+    w->writeFromAudioSampleBuffer (b, 0, b.getNumSamples());
+}
+
+static Vec mono (const Stereo& s) { Vec m (s.l.size()); for (size_t i = 0; i < m.size(); ++i) m[i] = 0.5 * (s.l[i] + s.r[i]); return m; }
+
+static void writePairJson (const std::string& path, const std::string& config, const PairMetrics& m, const Verdict& v, const std::string& extra)
+{
+    std::ofstream f (path);
+    auto arr = [&] (const std::vector<double>& a) { std::string s = "["; for (size_t i = 0; i < a.size(); ++i) s += (i ? "," : "") + (std::isfinite (a[i]) ? num (a[i], 4) : std::string ("null")); return s + "]"; };
+    f << "{\n \"config\": \"" << config << "\",\n \"hits\": " << m.hits
+      << ",\n \"M2_hit_before_dB\": " << num (m.idxHitBefore, 4) << ", \"M2_hit_after_dB\": " << num (m.idxHitAfter, 4)
+      << ",\n \"M2_between_before_dB\": " << num (m.idxBetweenBefore, 4) << ", \"M2_between_after_dB\": " << num (m.idxBetweenAfter, 4)
+      << ",\n \"band_fc\": " << arr (m.bandFc) << ",\n \"M2_band_hit_delta_dB\": " << arr (m.bandHitDelta)
+      << ",\n \"M2_band_between_delta_dB\": " << arr (m.bandBetweenDelta) << ",\n \"M4_bass_delta_dB\": " << arr (m.bassDelta)
+      << ",\n \"M5_peak_drop_dB\": " << num (m.peakDropDb, 4) << ", \"M5_attack_slower_ms\": " << num (m.attackSlowerMs, 4) << ", \"M5_pre_rise_dB\": " << num (m.preRiseDb, 4)
+      << ",\n \"M6_fc\": " << arr (m.hfFc) << ",\n \"M6_delta_dB\": " << arr (m.hfDelta) << ",\n \"M8_new_clicks\": " << m.newClicks
+      << ",\n \"bass_shift_ms\": " << num (m.bassShiftMs, 4) << ", \"bass_theta_deg\": " << num (m.bassThetaDeg, 2)
+      << ",\n \"M1_fc\": " << arr (m.phaseFc) << ",\n \"M1_phase_before_deg\": " << arr (m.phaseBefore) << ",\n \"M1_phase_after_deg\": " << arr (m.phaseAfter)
+      << ",\n \"M1_coherence_before\": " << arr (m.cohBefore)
+      << ",\n \"M9_per_hit_before_dB\": " << arr (m.perHitBefore) << ",\n \"M9_per_hit_after_dB\": " << arr (m.perHitAfter)
+      << ",\n \"verdict\": \"" << v.result << "\",\n \"reasons\": [";
+    for (size_t i = 0; i < v.reasons.size(); ++i) f << (i ? "," : "") << "\"" << v.reasons[i] << "\"";
+    f << "],\n \"extra\": \"" << extra << "\"\n}\n";
+}
+
+static int runReal (const juce::File& inDir, const std::string& outDir)
+{
+    std::ofstream summary (outDir + "/summary.csv");
+    summary << "case,config,verdict,unchanged_4_2,M2_hit_gain_dB,plugin_status,applied,notes\n";
+    for (const auto& dir : inDir.findChildFiles (juce::File::findDirectories, false))
+    {
+        const auto cfg = dir.getChildFile ("case.txt");
+        if (! cfg.existsAsFile()) { std::cout << "skip " << dir.getFileName() << " (no case.txt)\n"; continue; }
+        std::map<std::string, std::string> files;
+        juce::StringArray lines; lines.addLines (cfg.loadFileAsString());
+        for (auto& l : lines) if (l.contains ("=")) files[l.upToFirstOccurrenceOf ("=", false, false).trim().toStdString()] = l.fromFirstOccurrenceOf ("=", false, false).trim().toStdString();
+        const std::string name = dir.getFileName().toStdString();
+        const std::string base = outDir + "/" + name;
+        juce::File (base).createDirectory();
+        double sr = 0.0, sr2 = 0.0;
+        if (files.count ("kick") && files.count ("bass"))
+        {
+            const auto K = loadWav (dir.getChildFile (files["kick"]), sr), B = loadWav (dir.getChildFile (files["bass"]), sr2);
+            if (sr != sr2 || K.l.size() != B.l.size()) { summary << name << ",-,error,,,,,\"kick/bass differ in rate or length\"\n"; continue; }
+            const long n = (long) K.l.size(), W = (long) (5.6 * sr);
+            const Vec k = mono (K), b = mono (B);
+            // N0
+            {
+                PluginSetup s; s.ta = true; s.sc = false;
+                const auto r = runPlugin (s, B, &K, sr);
+                summary << name << ",N0,null " << num (maxAbsDiff (r.out, B), 9) << ",,,,,\n";
+            }
+            if (n < W) { summary << name << ",T1,not_run,,,,,\"shorter than one analysis window (" << num (n / sr, 2) << " s < 5.6 s)\"\n"; continue; }
+            const std::vector<long> windows { 0, (n - W) / 2, n - W };
+            for (bool follow : { false, true })
+            {
+                const std::string cname = follow ? "T2" : "T1";
+                std::vector<TaSolution> sols; PluginResult first;
+                for (size_t w = 0; w < windows.size(); ++w)
+                {
+                    PluginSetup s; s.ta = true; s.follow = follow; s.analyseTA = true; s.analysisFrom = windows[w];
+                    auto r = runPlugin (s, B, &K, sr, w == 0);
+                    sols.push_back (r.ta);
+                    if (w == 0) first = std::move (r);
+                }
+                std::string why; const bool st = stable (sols, why);
+                const auto m = pairMetrics (k, b, mono (first.out), sr);
+                const auto v = judgePair (m);
+                writePairJson (base + "/" + cname + "_metrics.json", cname, m, v, "status " + first.taStatus + "; stability " + why);
+                writeWav (base + "/" + cname + "_output.wav", first.out, sr);
+                summary << name << "," << cname << "," << v.result << "," << (practicallyUnchanged (m) ? "yes" : "no") << "," << num (m.idxHitAfter - m.idxHitBefore, 3)
+                        << "," << first.taStatus << ",\"d " << num (first.ta.delayMs, 3) << " ms inv " << first.ta.invert << " rot " << num (first.ta.rotationDeg, 1) << "@" << num (first.taRotHz, 1)
+                        << "\",\"stable " << (st ? "yes" : "no") << " (" << why << ")\"\n";
+            }
+            // baselines
+            {
+                const auto m = pairMetrics (k, b, scale (b, -1.0), sr);
+                summary << name << ",B-pol," << judgePair (m).result << ",," << num (m.idxHitAfter - m.idxHitBefore, 3) << ",,,\n";
+                double bestG = -1e9, bestD = 0; bool bestInv = false;
+                const auto hits = detectHits (k, sr); const auto mask = hitMask (k.size(), hits, sr);
+                const auto kb = bandpass (k, sr, 20.0, 150.0), bb = bandpass (b, sr, 20.0, 150.0);
+                auto gainAt = [&] (double ms, bool inv) { auto y = ref::delay (bb, ms * 0.001 * sr, sr); if (inv) y = scale (y, -1.0); return summationIndexDb (kb, y, mask, 1); };
+                for (double ms = -10.0; ms <= 10.0001; ms += 0.5) for (bool inv : { false, true }) { const double g = gainAt (ms, inv); if (g > bestG) { bestG = g; bestD = ms; bestInv = inv; } }
+                for (double ms = bestD - 0.5; ms <= bestD + 0.5001; ms += 0.05) { const double g = gainAt (ms, bestInv); if (g > bestG) { bestG = g; bestD = ms; } }
+                auto y = ref::delay (b, bestD * 0.001 * sr, sr); if (bestInv) y = scale (y, -1.0);
+                const auto mo = pairMetrics (k, b, y, sr);
+                summary << name << ",B-orc," << judgePair (mo).result << ",," << num (mo.idxHitAfter - mo.idxHitBefore, 3) << ",,\"d " << num (bestD, 2) << " inv " << bestInv << "\",\"oracle optimises M2 only\"\n";
+            }
+        }
+        if (files.count ("stereo"))
+        {
+            const auto X = loadWav (dir.getChildFile (files["stereo"]), sr);
+            const long n = (long) X.l.size(), W = (long) (5.6 * sr);
+            if (n < W) { summary << name << ",S1,not_run,,,,,\"shorter than one analysis window\"\n"; continue; }
+            PluginSetup s; s.sc = true; s.sidechain = false; s.analyseSC = true;
+            const auto r = runPlugin (s, X, nullptr, sr);
+            const auto sm = stereoMetrics (X.l, X.r, r.out.l, r.out.r, sr);
+            const auto v = judgeStereo (sm);
+            writeWav (base + "/S1_output.wav", r.out, sr);
+            summary << name << ",S1," << v.result << ",,," << r.scStatus << ",,\"";
+            for (auto& q : v.reasons) summary << q << "; ";
+            summary << "\"\n";
+        }
+    }
+    return 0;
+}
+
+//==============================================================================
+int main (int argc, char** argv)
+{
+    juce::ScopedJuceInitialiser_GUI juceInit;
+    if (argc < 3) { std::cout << "usage: MoonPhaseValidate selftest|mutants <outDir> [--save-signals] | run <inputDir> <outDir>\n"; return 2; }
+    const std::string mode = argv[1];
+    const double sr = 48000.0;
+
+    if (mode == "selftest")
+    {
+        g_outDir = argv[2];
+        for (int i = 3; i < argc; ++i) if (std::string (argv[i]) == "--save-signals") g_saveSignals = true;
+        juce::File (g_outDir).createDirectory();
+        g_signals.open (g_outDir + "/signals.csv");
+        g_signals << "name,fnv1a64_float32,samples,rate,params\n";
+        const int fails = runSelfTest (sr, false);
+        writeRows (g_outDir + "/selftest_results.csv");
+        std::map<std::string, std::pair<int, int>> bySuite;
+        for (const auto& r : rows) { auto& c = bySuite[r.suite]; ++c.first; if (! r.pass) ++c.second; }
+        std::cout << "\nsummary by suite (checks / failed):\n";
+        for (const auto& [s, c] : bySuite) std::cout << "  " << s << ": " << c.first << " / " << c.second << "\n";
+        std::cout << "TOTAL " << rows.size() << " checks, " << fails << " failed\n";
+        return fails == 0 ? 0 : 1;
+    }
+    if (mode == "debug")
+    {
+        gen::KickSpec k;
+        const size_t n = (size_t) (4.0 * sr);
+        Vec y (n, 0.0); gen::addKick (y, sr, 0, 0.5, k, 3); gen::addKick (y, sr, n - (long) (0.1 * sr), 0.5, k, 4);
+        for (auto& h : detectHits (y, sr)) std::cout << "hit onset " << h.onset << " peak " << h.peak << " env " << h.peakEnv << std::endl;
+        const auto p = makePair (sr, 12.0, 9301, 0.4);
+        const auto conflict = scale (ref::delay (p.bass, 0.002 * sr, sr), -1.0);
+        const auto m = pairMetrics (p.kick, conflict, p.bass, sr);
+        for (auto& r : judgePair (m).reasons) std::cout << "reason: " << r << std::endl;
+        std::cout << "peakDrop " << m.peakDropDb << " attack " << m.attackSlowerMs << " pre " << m.preRiseDb << " hf " << m.maxHfDelta << " clicks " << m.newClicks << std::endl;
+        return 0;
+    }
+    if (mode == "mutants")
+    {
+        g_outDir = argv[2];
+        juce::File (g_outDir).createDirectory();
+        std::ofstream f (g_outDir + "/mutants.csv");
+        f << "mutant,checks,failed,killed,first_failures\n";
+        runSelfTest (sr, true);
+        std::set<std::string> baseFail;
+        for (const auto& r : rows) if (! r.pass) baseFail.insert (r.suite + "|" + r.id + "|" + r.quantity);
+        f << "baseline,," << baseFail.size() << ",-,\"checks failing without any mutant (excluded from kill counting)\"" << std::endl;
+        int survived = 0;
+        for (const char* m : { "delay_sign", "phase_offset", "level_bias", "band_edge", "onset_late", "index_nowindow",
+                               "click_thresh", "icc_abs", "freq_bias", "latency_off", "verdict_sign" })
+        {
+            mutant() = m;
+            runSelfTest (sr, true);
+            int fails = 0;
+            std::string first;
+            int shown = 0;
+            for (const auto& r : rows)
+                if (! r.pass && ! baseFail.count (r.suite + "|" + r.id + "|" + r.quantity))
+                { ++fails; if (shown < 3) { first += r.suite + ":" + r.id + " / " + r.quantity + "; "; ++shown; } }
+            f << m << "," << rows.size() << "," << fails << "," << (fails > 0 ? "yes" : "NO") << ",\"" << first << "\"\n";
+            std::cout << "mutant " << m << ": " << fails << " failed checks -> " << (fails > 0 ? "killed" : "SURVIVED") << "\n";
+            if (fails == 0) ++survived;
+        }
+        mutant().clear();
+        std::cout << (survived == 0 ? "all mutants killed\n" : "SOME MUTANTS SURVIVED\n");
+        return survived == 0 ? 0 : 1;
+    }
+    if (mode == "run" && argc >= 4)
+    {
+        juce::File (argv[3]).createDirectory();
+        return runReal (juce::File (juce::String (argv[2])), argv[3]);
+    }
+    std::cout << "unknown mode\n";
+    return 2;
+}
