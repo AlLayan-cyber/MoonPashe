@@ -1,0 +1,17 @@
+mutant,suite,check,quantity,truth,measured
+click_integer_shift,C,"HF transients moved by a fractional shift (-6.1817 ms), via pairMetrics","new clicks",0,3
+follow_phase_window,W,"rotation per hit #8 (179 deg)","direction",+,-
+follow_phase_window,W,"phase step inside the window, hit #0 (0 -> 60 deg at 25 %)","phase (energy-weighted)",46.098138,1.401798
+follow_phase_window,W,"phase step inside the window, hit #1 (0 -> 60 deg at 50 %)","phase (energy-weighted)",29.995693,0.058042
+follow_phase_window,W,"phase step inside the window, hit #2 (0 -> 60 deg at 75 %)","phase (energy-weighted)",13.893910,0.067564
+follow_phase_window,W,"phase step inside the window, hit #3 (30 -> -30 deg at 50 %)","phase (energy-weighted)",0.004307,29.867736
+follow_phase_window,W,"phase step inside the window, hit #4 (-40 -> 50 deg at 30 %)","phase (energy-weighted)",26.794978,-39.823243
+follow_phase_window,W,"phase step inside the window, hit #5 (90 -> 0 deg at 60 %)","phase (energy-weighted)",56.317106,90.041064
+follow_phase_window,W,"phase step inside the window, hit #6 (0 -> 90 deg at 40 %)","phase (energy-weighted)",56.302759,0.115451
+follow_phase_window,W,"phase step inside the window, hit #8 (-60 -> 20 deg at 70 %)","phase (energy-weighted)",-38.559431,-59.669780
+follow_phase_window,W,"phase step inside the window, hit #9 (20 -> 80 deg at 35 %)","phase (energy-weighted)",59.822248,20.098294
+follow_phase_window,W,"phase step inside the window, hit #10 (0 -> -70 deg at 55 %)","phase (energy-weighted)",-30.989445,0.047092
+follow_phase_window,W,"phase step inside the window, hit #11 (70 -> 10 deg at 45 %)","phase (energy-weighted)",36.699988,70.333804
+follow_phase_window,W,"phase step inside the window, hit #12 (-20 -> 40 deg at 65 %)","phase (energy-weighted)",0.169388,-19.863570
+follow_phase_window,W,"phase step inside the window, hit #13 (10 -> -50 deg at 20 %)","phase (energy-weighted)",-39.102759,5.670181
+follow_phase_window,W,"phase step inside the window, hit #14 (60 -> 0 deg at 80 %)","phase (energy-weighted)",49.110451,60.176948

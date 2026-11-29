@@ -1,0 +1,62 @@
+"""Per-hit context for a real-audio TA run: dominant bass frequency inside each hit window,
+joined with the per-hit summation change of a configuration.
+
+    python -I per_hit_notes.py <case run folder> <config, e.g. T1_w1>
+
+Reads in_bass.wav (float32 WAV written by MoonPhaseValidate) and <config>_per_hit.csv.
+The dominant frequency is the peak of a Hann-windowed DFT scan 30-150 Hz in 0.5 Hz steps over
+the hit window [onset - 10 ms, onset + 150 ms]. Descriptive only (no decision is based on it).
+"""
+import csv, math, struct, sys, os, collections
+
+def read_float_wav(path):
+    b = open(path, 'rb').read()
+    i = 12; fmt = None; data = None
+    while i + 8 <= len(b):
+        cid = b[i:i+4]; sz = struct.unpack('<I', b[i+4:i+8])[0]
+        if cid == b'fmt ': fmt = struct.unpack('<HHIIHH', b[i+8:i+24])
+        if cid == b'data': data = b[i+8:i+8+sz]
+        i += 8 + sz + (sz & 1)
+    tag, ch, sr, _, ba, bits = fmt
+    assert bits == 32, 'expects float32 WAV from the bench'
+    n = len(data) // ba
+    vals = struct.unpack('<%df' % (n * ch), data[:n * ba])
+    return sr, [0.5 * (vals[2*k] + vals[2*k+1]) for k in range(n)] if ch == 2 else list(vals)
+
+def dominant(x, sr, a, b):
+    seg = x[max(0, a):min(len(x), b)]
+    n = len(seg)
+    w = [0.5 - 0.5 * math.cos(2 * math.pi * k / (n - 1)) for k in range(n)]
+    best, bf = -1.0, 0.0
+    f = 30.0
+    while f <= 150.0:
+        c = s = 0.0
+        step = 2 * math.pi * f / sr
+        for k in range(n):
+            v = seg[k] * w[k]; c += v * math.cos(step * k); s += v * math.sin(step * k)
+        p = c * c + s * s
+        if p > best: best, bf = p, f
+        f += 0.5
+    return bf
+
+run, cfg = sys.argv[1], sys.argv[2]
+sr, bass = read_float_wav(os.path.join(run, 'in_bass.wav'))
+rows = list(csv.DictReader(open(os.path.join(run, cfg + '_per_hit.csv'))))
+out = []
+for r in rows:
+    on = int(round(float(r['onset_s']) * sr))
+    out.append((r['hit'], float(r['onset_s']), dominant(bass, sr, on - int(0.010 * sr), on + int(0.150 * sr)), float(r['delta_dB']), float(r['index_before_dB'])))
+with open(os.path.join(run, cfg + '_per_hit_notes.csv'), 'w', newline='') as f:
+    wr = csv.writer(f); wr.writerow(['hit', 'onset_s', 'bass_dominant_Hz', 'delta_dB', 'index_before_dB'])
+    for o in out: wr.writerow([o[0], '%.4f' % o[1], '%.1f' % o[2], '%.3f' % o[3], '%.3f' % o[4]])
+# summary by note (rounded to the nearest semitone of A440)
+def note(f):
+    m = round(12 * math.log2(f / 440.0)) + 69
+    return ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][m % 12] + str(m // 12 - 1)
+g = collections.OrderedDict()
+for o in sorted(out, key=lambda o: o[2]): g.setdefault(note(o[2]), []).append(o)
+print('| bass note (dominant) | hits | median change of M2, dB | better > 0.5 | worse < -0.5 | median M2 before, dB |')
+print('|---|---|---|---|---|---|')
+for k, v in g.items():
+    d = sorted(x[3] for x in v); ib = sorted(x[4] for x in v)
+    print(f"| {k} (~{v[0][2]:.0f}-{v[-1][2]:.0f} Hz) | {len(v)} | {d[len(d)//2]:+.2f} | {sum(x>0.5 for x in d)} | {sum(x<-0.5 for x in d)} | {ib[len(ib)//2]:+.2f} |")

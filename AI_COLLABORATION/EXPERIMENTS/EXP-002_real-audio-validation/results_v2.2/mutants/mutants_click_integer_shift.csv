@@ -1,0 +1,4 @@
+mutant,checks,failed,killed,first_failures
+baseline,,2,-,"checks failing without any mutant (excluded from kill counting)"
+click_integer_shift,523,1,yes,"C:HF transients moved by a fractional shift (-6.1817 ms), via pairMetrics / new clicks; "
+follow_phase_window,523,15,yes,"W:rotation per hit #8 (179 deg) / direction; W:phase step inside the window, hit #0 (0 -> 60 deg at 25 %) / phase (energy-weighted); W:phase step inside the window, hit #1 (0 -> 60 deg at 50 %) / phase (energy-weighted); "
