@@ -13,3 +13,7 @@ IMPLEMENTATION_PLAN.md
 UI_CONCEPT_NOTES.md
 CLAUDE_CODE_START_PROMPT.md
 assets/
+# real-audio validation: owner WAV and renders stay local unless publication is allowed
+AI_COLLABORATION/REAL_AUDIO_VALIDATION/input/**/*.wav
+AI_COLLABORATION/REAL_AUDIO_VALIDATION/input/**/*.aif*
+AI_COLLABORATION/REAL_AUDIO_VALIDATION/runs/**/*.wav
