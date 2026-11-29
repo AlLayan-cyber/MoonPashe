@@ -175,7 +175,9 @@ inline PairMetrics pairMetrics (const Vec& K, const Vec& B, const Vec& B2, doubl
         m.bassShiftMs = d.delaySamples / sr * 1000.0;
         m.bassThetaDeg = d.thetaDeg;
         const double shift = std::isfinite (d.delaySamples) ? d.delaySamples : 0.0;
-        const auto Bs = ref::delay (B, std::round (shift), sr);
+        // v2.2: exact (fractional) shift. v2.1 rounded it to whole samples; on real audio the residual
+        // 0.36-sample misalignment changed HF transient peaks near the threshold -> 14 false "new clicks".
+        const auto Bs = ref::delay (B, mut ("click_integer_shift") ? std::round (shift) : shift, sr);
         m.newClicks = (int) newClicks (Bs, B2, sr).size();
     }
     // M1 phase K -> B per band 30-300

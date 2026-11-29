@@ -453,6 +453,26 @@ static void suiteClicks (double sr)
         recCat ("C", "3 ms shifted copy, shift NOT removed (shows why it must be)", "new clicks", ">0",
                 newClicks (base, sh, sr).empty() ? "0" : ">0", "expected failure mode of a naive comparison");
     }
+    // v2.2 (found on real audio): material with HF transients moved by a FRACTIONAL shift, compared through
+    // pairMetrics (which removes the estimated shift) -> no new clicks expected
+    {
+        Vec hf = base;
+        std::mt19937_64 rng (9003);
+        std::uniform_real_distribution<double> u (-1.0, 1.0);
+        // short (0.3 ms) broadband transients every 50 ms, levels stepping 0.5 dB through +18 ... +34 dB re the
+        // HF floor rms, so that some of them sit right at the detector threshold (on real audio the false
+        // clicks came from transients close to the threshold)
+        size_t q = 0;
+        for (long on = (long) (0.1 * sr); on < (long) hf.size() - (long) (0.01 * sr); on += (long) (0.05 * sr))
+        {
+            const double amp = hfRms * std::pow (10.0, (18.0 + 0.5 * (double) (q++ % 33)) / 20.0);
+            for (long i = on; i < on + (long) (0.0003 * sr); ++i) hf[(size_t) i] += amp * u (rng);
+        }
+        const auto moved = ref::delay (hf, -0.0061817 * sr, sr);       // -296.72 samples, like the real case
+        const auto m = pairMetrics (p.kick, hf, moved, sr);
+        recCat ("C", "HF transients moved by a fractional shift (-6.1817 ms), via pairMetrics", "new clicks", "0", std::to_string (m.newClicks),
+                "v2.1 rounded the shift to whole samples and reported false clicks on real audio");
+    }
     for (double relDb : { 50.0, 40.0, 30.0, 20.0 })
     {
         auto x = base;
@@ -1188,6 +1208,7 @@ int main (int argc, char** argv)
         {
             if (std::string (argv[i]) == "--save-signals") g_saveSignals = true;
             if (std::string (argv[i]) == "--only" && i + 1 < argc) g_only = argv[++i];
+            if (std::string (argv[i]) == "--mutant" && i + 1 < argc) mutant() = argv[++i];      // development aid
         }
         juce::File (g_outDir).createDirectory();
         g_signals.open (g_outDir + "/signals.csv");
@@ -1201,6 +1222,34 @@ int main (int argc, char** argv)
         std::cout << "TOTAL " << rows.size() << " checks, " << fails << " failed\n";
         return fails == 0 ? 0 : 1;
     }
+    if (mode == "clickdiag" && argc >= 4)
+    {
+        // clickdiag <before.wav> <after.wav> : every "new click" of after vs before (after removing the global shift),
+        // with the frame level of after and of before at the same place, relative to their local medians.
+        double r1 = 0, r2 = 0;
+        const auto A = loadWav (juce::File (juce::String::fromUTF8 (argv[2])), r1), Bw = loadWav (juce::File (juce::String::fromUTF8 (argv[3])), r2);
+        const Vec a = mono (A), b = mono (Bw);
+        const auto d = estimateDelay (a, b, r1, 40.0);
+        const auto as = ref::delay (a, d.delaySamples, r1);          // fractional, exact shift for the comparison
+        auto frameInfo = [&] (const Vec& x, long pos)
+        {
+            const auto h = bandpass (x, r1, 5000.0, 0.49 * r1);
+            const long fl = (long) (0.0005 * r1), half = (long) (0.1 * r1);
+            auto lev = [&] (long f0) { double m = 0; for (long i = f0; i < f0 + fl && i < (long) h.size(); ++i) m = std::max (m, std::abs (h[(size_t) i])); return m; };
+            Vec around;
+            for (long f = std::max (0L, pos - half); f < std::min ((long) h.size() - fl, pos + half); f += fl) around.push_back (lev (f));
+            return std::pair<double, double> { lev (pos), median (around) };
+        };
+        std::cout << "global shift " << num (d.delaySamples, 3) << " samples (" << statusName (d.status) << ")\n";
+        std::cout << "flagged frames: before " << flaggedFrames (as, r1).size() << ", after " << flaggedFrames (b, r1).size() << "\n";
+        for (long pos : newClicks (as, b, r1))
+        {
+            const auto fa = frameInfo (b, pos), fb = frameInfo (as, pos);
+            std::cout << "t " << num (pos / r1, 4) << " s: after " << num (db20 (fa.first / fa.second), 1) << " dB re median (" << num (db20 (fa.first), 1)
+                      << " dBFS), before " << num (db20 (fb.first / fb.second), 1) << " dB re median (" << num (db20 (fb.first), 1) << " dBFS)\n";
+        }
+        return 0;
+    }
     if (mode == "stat")
     {
         juce::File (argv[2]).createDirectory();
@@ -1213,7 +1262,7 @@ int main (int argc, char** argv)
         // optional: a subset of mutants (to run several processes in parallel); files get a suffix
         std::vector<std::string> all { "delay_sign", "phase_offset", "level_bias", "band_edge", "onset_late", "index_nowindow",
                                        "click_thresh", "icc_abs", "freq_bias", "latency_off", "verdict_sign",
-                                       "welch_norm", "window_rect", "hit_window_short", "follow_delay_sign", "follow_phase_window" };
+                                       "welch_norm", "window_rect", "hit_window_short", "follow_delay_sign", "follow_phase_window", "click_integer_shift" };
         std::vector<std::string> pick;
         for (int i = 3; i < argc; ++i) pick.push_back (argv[i]);
         if (pick.empty()) pick = all;
