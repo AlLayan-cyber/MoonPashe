@@ -1,0 +1,3 @@
+kick=../k3_src/kick 0 clean.wav
+bass=../k3_gen/bass_early2ms.wav
+# generated (owner -2 ms export was identical to clean): bass 2.00 ms earlier; correct fix = bass +2.00 ms

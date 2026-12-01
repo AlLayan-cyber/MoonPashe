@@ -1,0 +1,3 @@
+kick=../k3_src/kick 0 clean.wav
+bass=../k3_src/bass 0 clean.wav
+# K3 reference: owner-declared clean pair; correct answer = no change

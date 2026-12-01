@@ -1,0 +1,3 @@
+kick=../k3_src/kick +3 ms.wav
+bass=../k3_src/bass 0 clean.wav
+# owner export: kick 3.00 ms later (measured); correct fix = bass +3.00 ms
