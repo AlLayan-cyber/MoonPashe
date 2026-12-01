@@ -1,0 +1,5 @@
+scope,hits,verdict,correction,scope_gain_dB
+w1,15,NoSafeImprovement,"-1.50 ms, rot 0 deg @42.0 Hz",0.097
+w2,14,NoSafeImprovement,"0.25 ms, rot 0 deg @42.0 Hz",0.006
+w3,12,AlreadyAligned,"0.00 ms, rot 0 deg @42.0 Hz",0.000
+song,35,NoSafeImprovement,"-0.75 ms, rot 0 deg @42.0 Hz",0.026

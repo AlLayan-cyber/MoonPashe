@@ -1,0 +1,133 @@
+case,scope,verdict_source,min_events,verdict_before,diagnostic_status,changed,cancelling_reliable,cancelling_unreliable,harmed_reliable,harmed_unreliable,explanation
+bruhti_kick_bass,w1,plugin,2,Result,INSUFFICIENT_DATA,changed,C2,,,F#1,"Возможен конфликт на нотах F#1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+bruhti_kick_bass,w1,plugin,3,Result,INSUFFICIENT_DATA,changed,,C2,,F#1,"Возможен конфликт на нотах F#1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+bruhti_kick_bass,w1,plugin,5,Result,INSUFFICIENT_DATA,changed,,C2,,F#1,"Возможен конфликт на нотах F#1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+bruhti_kick_bass,w2,plugin,2,NoSafeImprovement,INSUFFICIENT_DATA,changed,,B1,,,"Возможен конфликт на нотах B1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+bruhti_kick_bass,w2,plugin,3,NoSafeImprovement,INSUFFICIENT_DATA,changed,,B1,,,"Возможен конфликт на нотах B1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+bruhti_kick_bass,w2,plugin,5,NoSafeImprovement,INSUFFICIENT_DATA,changed,,B1,,,"Возможен конфликт на нотах B1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+bruhti_kick_bass,w3,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_bass,w3,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_bass,w3,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_bass,song,emulated,2,NoSafeImprovement,NOTE_CONFLICT,changed,B1;C2,,,,"Разные ноты баса требуют разных поправок: на нотах B1, C2 бочка и бас гасят друг друга (или общая поправка их ухудшает). Одна общая поправка не может считаться безопасной."
+bruhti_kick_bass,song,emulated,3,NoSafeImprovement,INSUFFICIENT_DATA,changed,,B1;C2,,,"Возможен конфликт на нотах B1, C2, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+bruhti_kick_bass,song,emulated,5,NoSafeImprovement,INSUFFICIENT_DATA,changed,,B1;C2,,,"Возможен конфликт на нотах B1, C2, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+bruhti_kick_tuba,w1,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_tuba,w1,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_tuba,w1,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_tuba,w2,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_tuba,w2,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_tuba,w2,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_tuba,w3,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_tuba,w3,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_tuba,w3,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_tuba,song,emulated,2,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_tuba,song,emulated,3,AlreadyAligned,AlreadyAligned,,,,,,
+bruhti_kick_tuba,song,emulated,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early2,w1,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early2,w1,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early2,w1,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early2,w2,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early2,w2,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early2,w2,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early2,w3,plugin,2,WaitingForAudio,WaitingForAudio,,,,,,
+k3_bass_early2,w3,plugin,3,WaitingForAudio,WaitingForAudio,,,,,,
+k3_bass_early2,w3,plugin,5,WaitingForAudio,WaitingForAudio,,,,,,
+k3_bass_early2,song,emulated,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early2,song,emulated,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early2,song,emulated,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early5,w1,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early5,w1,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early5,w1,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early5,w2,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early5,w2,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early5,w2,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early5,w3,plugin,2,WaitingForAudio,WaitingForAudio,,,,,,
+k3_bass_early5,w3,plugin,3,WaitingForAudio,WaitingForAudio,,,,,,
+k3_bass_early5,w3,plugin,5,WaitingForAudio,WaitingForAudio,,,,,,
+k3_bass_early5,song,emulated,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early5,song,emulated,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_early5,song,emulated,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_inverted,w1,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_inverted,w1,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_inverted,w1,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_inverted,w2,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_inverted,w2,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_inverted,w2,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_inverted,w3,plugin,2,WaitingForAudio,WaitingForAudio,,,,,,
+k3_bass_inverted,w3,plugin,3,WaitingForAudio,WaitingForAudio,,,,,,
+k3_bass_inverted,w3,plugin,5,WaitingForAudio,WaitingForAudio,,,,,,
+k3_bass_inverted,song,emulated,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_inverted,song,emulated,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_inverted,song,emulated,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_m3,w1,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_m3,w1,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_m3,w1,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_m3,w2,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_m3,w2,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_m3,w2,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_m3,w3,plugin,2,WaitingForAudio,WaitingForAudio,,,,,,
+k3_bass_m3,w3,plugin,3,WaitingForAudio,WaitingForAudio,,,,,,
+k3_bass_m3,w3,plugin,5,WaitingForAudio,WaitingForAudio,,,,,,
+k3_bass_m3,song,emulated,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_m3,song,emulated,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_bass_m3,song,emulated,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_clean,w1,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_clean,w1,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_clean,w1,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_clean,w2,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_clean,w2,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_clean,w2,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_clean,w3,plugin,2,WaitingForAudio,WaitingForAudio,,,,,,
+k3_clean,w3,plugin,3,WaitingForAudio,WaitingForAudio,,,,,,
+k3_clean,w3,plugin,5,WaitingForAudio,WaitingForAudio,,,,,,
+k3_clean,song,emulated,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_clean,song,emulated,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_clean,song,emulated,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_kick_late3,w1,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_kick_late3,w1,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_kick_late3,w1,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_kick_late3,w2,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_kick_late3,w2,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_kick_late3,w2,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3_kick_late3,w3,plugin,2,WaitingForAudio,WaitingForAudio,,,,,,
+k3_kick_late3,w3,plugin,3,WaitingForAudio,WaitingForAudio,,,,,,
+k3_kick_late3,w3,plugin,5,WaitingForAudio,WaitingForAudio,,,,,,
+k3_kick_late3,song,emulated,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3_kick_late3,song,emulated,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3_kick_late3,song,emulated,5,AlreadyAligned,AlreadyAligned,,,,,,
+moon_kick_bass,w1,plugin,2,NoStableSolution,INSUFFICIENT_DATA,changed,,A1,,,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+moon_kick_bass,w1,plugin,3,NoStableSolution,INSUFFICIENT_DATA,changed,,A1,,,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+moon_kick_bass,w1,plugin,5,NoStableSolution,INSUFFICIENT_DATA,changed,,A1,,,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+moon_kick_bass,w2,plugin,2,AlreadyAligned,INSUFFICIENT_DATA,changed,,A1,,,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+moon_kick_bass,w2,plugin,3,AlreadyAligned,INSUFFICIENT_DATA,changed,,A1,,,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+moon_kick_bass,w2,plugin,5,AlreadyAligned,INSUFFICIENT_DATA,changed,,A1,,,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+moon_kick_bass,w3,plugin,2,Result,INSUFFICIENT_DATA,changed,,,,G1,"Возможен конфликт на нотах G1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+moon_kick_bass,w3,plugin,3,Result,INSUFFICIENT_DATA,changed,,,,G1,"Возможен конфликт на нотах G1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+moon_kick_bass,w3,plugin,5,Result,INSUFFICIENT_DATA,changed,,,,G1,"Возможен конфликт на нотах G1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+moon_kick_bass,song,emulated,2,NoSafeImprovement,INSUFFICIENT_DATA,changed,,A1,,,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+moon_kick_bass,song,emulated,3,NoSafeImprovement,INSUFFICIENT_DATA,changed,,A1,,,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+moon_kick_bass,song,emulated,5,NoSafeImprovement,INSUFFICIENT_DATA,changed,,A1,,,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+s808_bass_m11,w1,plugin,2,NoSafeImprovement,NoSafeImprovement,,,,,,
+s808_bass_m11,w1,plugin,3,NoSafeImprovement,NoSafeImprovement,,,,,,
+s808_bass_m11,w1,plugin,5,NoSafeImprovement,NoSafeImprovement,,,,,,
+s808_bass_m11,w2,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+s808_bass_m11,w2,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+s808_bass_m11,w2,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+s808_bass_m11,w3,plugin,2,Result,NOTE_CONFLICT,changed,,,G#1,,Разные ноты баса требуют разных поправок: на нотах G#1 бочка и бас гасят друг друга (или общая поправка их ухудшает). Одна общая поправка не может считаться безопасной.
+s808_bass_m11,w3,plugin,3,Result,NOTE_CONFLICT,changed,,,G#1,,Разные ноты баса требуют разных поправок: на нотах G#1 бочка и бас гасят друг друга (или общая поправка их ухудшает). Одна общая поправка не может считаться безопасной.
+s808_bass_m11,w3,plugin,5,Result,INSUFFICIENT_DATA,changed,,,,G#1,"Возможен конфликт на нотах G#1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+s808_bass_m11,song,emulated,2,AlreadyAligned,AlreadyAligned,,,,,,
+s808_bass_m11,song,emulated,3,AlreadyAligned,AlreadyAligned,,,,,,
+s808_bass_m11,song,emulated,5,AlreadyAligned,AlreadyAligned,,,,,,
+s808_clean,w1,plugin,2,NoSafeImprovement,NoSafeImprovement,,,,,,
+s808_clean,w1,plugin,3,NoSafeImprovement,NoSafeImprovement,,,,,,
+s808_clean,w1,plugin,5,NoSafeImprovement,NoSafeImprovement,,,,,,
+s808_clean,w2,plugin,2,NoStableSolution,INSUFFICIENT_DATA,changed,,G1,,,"Возможен конфликт на нотах G1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+s808_clean,w2,plugin,3,NoStableSolution,INSUFFICIENT_DATA,changed,,G1,,,"Возможен конфликт на нотах G1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+s808_clean,w2,plugin,5,NoStableSolution,INSUFFICIENT_DATA,changed,,G1,,,"Возможен конфликт на нотах G1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+s808_clean,w3,plugin,2,NoSafeImprovement,NoSafeImprovement,,,,,,
+s808_clean,w3,plugin,3,NoSafeImprovement,NoSafeImprovement,,,,,,
+s808_clean,w3,plugin,5,NoSafeImprovement,NoSafeImprovement,,,,,,
+s808_clean,song,emulated,2,NoSafeImprovement,INSUFFICIENT_DATA,changed,,G1,,,"Возможен конфликт на нотах G1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+s808_clean,song,emulated,3,NoSafeImprovement,INSUFFICIENT_DATA,changed,,G1,,,"Возможен конфликт на нотах G1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+s808_clean,song,emulated,5,NoSafeImprovement,INSUFFICIENT_DATA,changed,,G1,,,"Возможен конфликт на нотах G1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
