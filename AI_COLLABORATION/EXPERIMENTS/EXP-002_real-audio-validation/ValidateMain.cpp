@@ -933,6 +933,7 @@ static void suiteHarness (double sr)
 #include "SuitesV2.h"
 #include <iomanip>
 #include "GroupPrototype.h"
+#include "DiagData.h"
 
 static void writeRows (const std::string& path)
 {
@@ -1281,6 +1282,31 @@ static int realMain (int argc, char** argv)
         for (const auto& [s, c] : bySuite) std::cout << "  " << s << ": " << c.first << " / " << c.second << "\n";
         std::cout << "TOTAL " << rows.size() << " checks, " << fails << " failed\n";
         return fails == 0 ? 0 : 1;
+    }
+    if (mode == "diagdata" && argc >= 4)
+    {
+        // v2.7: data for the I-1 / I-2 diagnostic study (DiagData.h); plugin not used
+        const juce::File inDir (argU (argv, 2));
+        const std::string out = argv[3];
+        juce::File (juce::String::fromUTF8 (out.c_str())).createDirectory();
+        for (const auto& dir : inDir.findChildFiles (juce::File::findDirectories, false))
+        {
+            const std::string name = dir.getFileName().toStdString();
+            bool wanted = argc < 5;
+            for (int i = 4; i < argc; ++i) if (name == argv[i]) wanted = true;
+            if (! wanted) continue;
+            const auto cfg = dir.getChildFile ("case.txt");
+            if (! cfg.existsAsFile()) continue;
+            std::map<std::string, std::string> files;
+            juce::StringArray lines; lines.addLines (cfg.loadFileAsString());
+            for (auto& l : lines) if (l.contains ("=") && ! l.startsWith ("#")) files[l.upToFirstOccurrenceOf ("=", false, false).trim().toStdString()] = l.fromFirstOccurrenceOf ("=", false, false).trim().toStdString();
+            if (! files.count ("kick") || ! files.count ("bass")) continue;
+            double sr = 0, sr2 = 0;
+            const auto K = loadWav (dir.getChildFile (juce::String::fromUTF8 (files["kick"].c_str())), sr), B = loadWav (dir.getChildFile (juce::String::fromUTF8 (files["bass"].c_str())), sr2);
+            std::cout << name << " ..." << std::endl;
+            diagdata::write (mono (K), mono (B), sr, out + "/" + name);
+        }
+        return 0;
     }
     if (mode == "groupproto" && argc >= 4)
     {

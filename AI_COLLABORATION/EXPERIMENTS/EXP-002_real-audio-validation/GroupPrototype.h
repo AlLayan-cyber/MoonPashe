@@ -73,7 +73,9 @@ struct Pair
     double idx (size_t h, const Cand& c) const { return db10 (T (h, c) / (Ek[h] + Eb (h, c))); }
 };
 
-inline Pair build (const Vec& K, const Vec& B, double sr)
+// windowShiftMs (v2.7, I-2 stability check): the per-hit analysis window [onset - 10 ms, onset + 150 ms] is moved by this
+// amount; hit detection, notes and everything else stay the same. 0 = identical to v2.6.
+inline Pair build (const Vec& K, const Vec& B, double sr, double windowShiftMs = 0.0)
 {
     Pair p; p.sr = sr;
     p.sMin = -(int) std::lround (0.015 * sr); p.sMax = (int) std::lround (0.030 * sr);
@@ -100,7 +102,7 @@ inline Pair build (const Vec& K, const Vec& B, double sr)
     p.C.resize (hits.size()); p.Em.resize (hits.size());
     for (size_t h = 0; h < hits.size(); ++h)
     {
-        const long i0 = hits[h].onset - pre;
+        const long i0 = hits[h].onset - pre + (long) std::lround (windowShiftMs * 0.001 * sr);
         double ek = 0; for (long i = i0; i < i0 + L; ++i) if (i >= 0 && i < (long) k.size()) ek += k[(size_t) i] * k[(size_t) i];
         p.Ek.push_back (ek);
         p.C[h].resize ((size_t) p.nRot); p.Em[h].resize ((size_t) p.nRot);
