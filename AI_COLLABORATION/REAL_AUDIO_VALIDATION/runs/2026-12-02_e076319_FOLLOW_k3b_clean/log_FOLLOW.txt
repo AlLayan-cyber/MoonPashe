@@ -1,0 +1,3 @@
+k3b_clean: kick ../k3b_src/kick0.wav sha256 b4a21acb4a39c181031a53c20559d1795f212020a2ff45cafb22638cec20161d
+k3b_clean: bass ../k3b_gen/bass0_trim.wav sha256 1a62a71f314b0760db95fa78460b719675e8146e4945ec6ec52df31f260eed4f
+k3b_clean: 14.774 s, 44100 Hz, hits detected 28

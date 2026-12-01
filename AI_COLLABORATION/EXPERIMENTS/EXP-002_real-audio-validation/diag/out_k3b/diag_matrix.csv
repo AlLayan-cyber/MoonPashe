@@ -1,0 +1,49 @@
+case,scope,verdict_source,min_events,verdict_before,diagnostic_status,changed,cancelling_reliable,cancelling_unreliable,harmed_reliable,harmed_unreliable,explanation
+k3b_clean,w1,plugin,2,Result,Result,,,,,,
+k3b_clean,w1,plugin,3,Result,Result,,,,,,
+k3b_clean,w1,plugin,5,Result,Result,,,,,,
+k3b_clean,w2,plugin,2,Result,INSUFFICIENT_DATA,changed,,,,A1,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_clean,w2,plugin,3,Result,INSUFFICIENT_DATA,changed,,,,A1,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_clean,w2,plugin,5,Result,INSUFFICIENT_DATA,changed,,,,A1,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_clean,w3,plugin,2,Result,INSUFFICIENT_DATA,changed,,,,A1,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_clean,w3,plugin,3,Result,INSUFFICIENT_DATA,changed,,,,A1,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_clean,w3,plugin,5,Result,INSUFFICIENT_DATA,changed,,,,A1,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_clean,song,emulated,2,Result,Result,,,,,,
+k3b_clean,song,emulated,3,Result,Result,,,,,,
+k3b_clean,song,emulated,5,Result,Result,,,,,,
+k3b_early5,w1,plugin,2,Result,Result,,,,,,
+k3b_early5,w1,plugin,3,Result,Result,,,,,,
+k3b_early5,w1,plugin,5,Result,Result,,,,,,
+k3b_early5,w2,plugin,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3b_early5,w2,plugin,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3b_early5,w2,plugin,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3b_early5,w3,plugin,2,NoSafeImprovement,NoSafeImprovement,,,,,,
+k3b_early5,w3,plugin,3,NoSafeImprovement,NoSafeImprovement,,,,,,
+k3b_early5,w3,plugin,5,NoSafeImprovement,NoSafeImprovement,,,,,,
+k3b_early5,song,emulated,2,AlreadyAligned,AlreadyAligned,,,,,,
+k3b_early5,song,emulated,3,AlreadyAligned,AlreadyAligned,,,,,,
+k3b_early5,song,emulated,5,AlreadyAligned,AlreadyAligned,,,,,,
+k3b_inv,w1,plugin,2,Result,Result,,,,,,
+k3b_inv,w1,plugin,3,Result,Result,,,,,,
+k3b_inv,w1,plugin,5,Result,Result,,,,,,
+k3b_inv,w2,plugin,2,Result,Result,,,A1,,,
+k3b_inv,w2,plugin,3,Result,Result,,,A1,,,
+k3b_inv,w2,plugin,5,Result,Result,,,A1,,,
+k3b_inv,w3,plugin,2,NoSafeImprovement,INSUFFICIENT_DATA,changed,,A1,,,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_inv,w3,plugin,3,NoSafeImprovement,INSUFFICIENT_DATA,changed,,A1,,,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_inv,w3,plugin,5,NoSafeImprovement,INSUFFICIENT_DATA,changed,,A1,,,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_inv,song,emulated,2,Result,Result,,,A1,,,
+k3b_inv,song,emulated,3,Result,Result,,,A1,,,
+k3b_inv,song,emulated,5,Result,Result,,,A1,,,
+k3b_late5,w1,plugin,2,Result,Result,,,,,,
+k3b_late5,w1,plugin,3,Result,Result,,,,,,
+k3b_late5,w1,plugin,5,Result,Result,,,,,,
+k3b_late5,w2,plugin,2,Result,INSUFFICIENT_DATA,changed,,,,A1,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_late5,w2,plugin,3,Result,INSUFFICIENT_DATA,changed,,,,A1,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_late5,w2,plugin,5,Result,INSUFFICIENT_DATA,changed,,,,A1,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_late5,w3,plugin,2,Result,INSUFFICIENT_DATA,changed,,,,A1,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_late5,w3,plugin,3,Result,INSUFFICIENT_DATA,changed,,,,A1,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_late5,w3,plugin,5,Result,INSUFFICIENT_DATA,changed,,,,A1,"Возможен конфликт на нотах A1, но независимых ударов для уверенного вывода недостаточно. Нажмите ANALYZE на более длинном или другом участке."
+k3b_late5,song,emulated,2,Result,Result,,,,,,
+k3b_late5,song,emulated,3,Result,Result,,,,,,
+k3b_late5,song,emulated,5,Result,Result,,,,,,

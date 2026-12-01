@@ -1,0 +1,5 @@
+scope,hits,verdict,correction,scope_gain_dB
+w1,13,Result,"3.22 ms, rot 135 deg @50.0 Hz",2.782
+w2,13,Result,"-7.66 ms, rot 0 deg @50.0 Hz",1.844
+w3,8,Result,"-0.05 ms, rot 60 deg @50.0 Hz",0.651
+song,28,Result,"0.77 ms, rot 165 deg @50.0 Hz",1.606
