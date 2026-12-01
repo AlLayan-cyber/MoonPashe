@@ -1283,6 +1283,30 @@ static int realMain (int argc, char** argv)
         std::cout << "TOTAL " << rows.size() << " checks, " << fails << " failed\n";
         return fails == 0 ? 0 : 1;
     }
+    if (mode == "sweep" && argc >= 6)
+    {
+        // v2.8: stability of the plugin's own ANALYZE over many window positions (plugin unchanged, analysis only)
+        //   sweep <inputDir> <case> <out.csv> <stepSeconds>
+        const juce::File dir = juce::File (argU (argv, 2)).getChildFile (juce::String::fromUTF8 (argv[3]));
+        std::map<std::string, std::string> files;
+        juce::StringArray lines; lines.addLines (dir.getChildFile ("case.txt").loadFileAsString());
+        for (auto& l : lines) if (l.contains ("=") && ! l.startsWith ("#")) files[l.upToFirstOccurrenceOf ("=", false, false).trim().toStdString()] = l.fromFirstOccurrenceOf ("=", false, false).trim().toStdString();
+        double sr = 0, sr2 = 0;
+        const auto K = loadWav (dir.getChildFile (juce::String::fromUTF8 (files["kick"].c_str())), sr), B = loadWav (dir.getChildFile (juce::String::fromUTF8 (files["bass"].c_str())), sr2);
+        const double step = std::atof (argv[5]);
+        const long n = (long) K.l.size(), W = (long) (5.6 * sr);
+        std::ofstream f (argv[4]);
+        f << "window_start_s,status,applied,delay_ms,invert,rotation_deg,rotation_hz,sum_gain_dB_plugin" << std::endl;
+        for (double t = 0.0; (long) (t * sr) + W <= n; t += step)
+        {
+            PluginSetup ps; ps.ta = true; ps.analyseTA = true; ps.analysisFrom = (long) (t * sr);
+            const auto r = runPlugin (ps, B, &K, sr, false);
+            f << num (t, 2) << "," << r.taStatus << "," << (r.ta.valid ? "yes" : "no") << "," << num (r.ta.delayMs, 3) << "," << (r.ta.invert ? 1 : 0) << ","
+              << num (r.ta.rotationDeg, 1) << "," << num (r.taRotHz, 2) << "," << std::endl;
+            std::cout << num (t, 2) << " " << r.taStatus << std::endl;
+        }
+        return 0;
+    }
     if (mode == "diagdata" && argc >= 4)
     {
         // v2.7: data for the I-1 / I-2 diagnostic study (DiagData.h); plugin not used
