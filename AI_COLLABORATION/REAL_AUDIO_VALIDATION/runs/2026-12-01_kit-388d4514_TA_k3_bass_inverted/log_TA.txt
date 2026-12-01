@@ -1,0 +1,3 @@
+k3_bass_inverted: kick ../k3_src/kick 0 clean.wav sha256 7c13e4c2a2d890c821e7ce4e5eb6b3776894cb6595c61a18c0f1336e13fb7204
+k3_bass_inverted: bass ../k3_gen/bass_inverted.wav sha256 48374814eb9464d2d224760563a61f0530e71e2223c4f7097b3bdfe62326167c
+k3_bass_inverted: 27.692 s, 48000 Hz, hits detected 56

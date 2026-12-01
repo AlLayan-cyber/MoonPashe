@@ -1,0 +1,3 @@
+k3_kick_late3: kick ../k3_src/kick +3 ms.wav sha256 5e92fb832d9987009a6ef99d68f27452a5e2915a80d6f9daab4f5c5abf4f2493
+k3_kick_late3: bass ../k3_src/bass 0 clean.wav sha256 a5d335831035d11a339089827901698be79a751505ccd2b7a149c4d652762268
+k3_kick_late3: 27.692 s, 48000 Hz, hits detected 56
