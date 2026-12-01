@@ -1,0 +1,5 @@
+kick   input/k3_src/kick 0 clean.wav sha256(float32 mono) 7c13e4c2a2d890c821e7ce4e5eb6b3776894cb6595c61a18c0f1336e13fb7204
+before input/k3_src/bass 0 clean.wav sha256(float32 mono) a5d335831035d11a339089827901698be79a751505ccd2b7a149c4d652762268
+after  input/k3_gen/bass_m3ms_trim.wav sha256(float32 mono) ecf526ae73c7060b29c1bc998b0aedb0800d1e9b2c685f55df487611cad6c8bc
+bass after vs before: global shift -3.000 ms
+hits detected 56, 27.692 s, 48000 Hz

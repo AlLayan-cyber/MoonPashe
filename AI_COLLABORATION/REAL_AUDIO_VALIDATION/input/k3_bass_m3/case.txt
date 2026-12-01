@@ -1,0 +1,3 @@
+kick=../k3_src/kick 0 clean.wav
+bass=../k3_gen/bass_m3ms_trim.wav
+# owner export "bass -3ms.wav" (28.000 s), trimmed to the kick length 27.692 s; measured shift -3.00 ms vs bass 0; owner: maybe sounds better than 0
