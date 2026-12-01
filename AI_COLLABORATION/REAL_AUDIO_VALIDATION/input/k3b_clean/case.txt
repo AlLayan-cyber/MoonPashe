@@ -1,0 +1,3 @@
+kick=../k3b_src/kick0.wav
+bass=../k3b_gen/bass0_trim.wav
+# K3b reference: owner pair (bass trimmed to kick length 14.774 s); correct = no change
