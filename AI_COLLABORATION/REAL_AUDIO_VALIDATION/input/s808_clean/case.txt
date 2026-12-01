@@ -1,0 +1,3 @@
+kick=../s808_src/kick 808 - 0.wav
+bass=../s808_src/bass 808 -0ms.wav
+# owner 808 pair, reference 0

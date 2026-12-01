@@ -1,0 +1,5 @@
+kick   input/s808_src/kick 808 - 0.wav sha256(float32 mono) 464f49cebcd4ff1bbb995187c1745dda0aa4f57a72427a071814a3f27b42d7b8
+before input/s808_src/bass 808 -0ms.wav sha256(float32 mono) 5f7f45c401175ef8b8e604b144d76fee1e88f67c0c39cd28796e151af37c8d71
+after  input/s808_src/bass 808 -11ms.wav sha256(float32 mono) ce0b8ce3f875a5d4f0baa47fa65dbbb7ec69db38fc114c680d09d26ec2f33814
+bass after vs before: global shift -10.979 ms
+hits detected 35, 14.325 s, 48000 Hz

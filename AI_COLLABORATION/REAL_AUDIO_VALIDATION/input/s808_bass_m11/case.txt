@@ -1,0 +1,3 @@
+kick=../s808_src/kick 808 - 0.wav
+bass=../s808_src/bass 808 -11ms.wav
+# owner: 808 bass -11 ms (measured -10.98 ms); correct answer = back to 0 (bass +11 ms)

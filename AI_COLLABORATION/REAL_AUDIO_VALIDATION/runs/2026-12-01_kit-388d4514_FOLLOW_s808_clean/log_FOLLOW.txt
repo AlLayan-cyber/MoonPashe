@@ -1,0 +1,3 @@
+s808_clean: kick ../s808_src/kick 808 - 0.wav sha256 464f49cebcd4ff1bbb995187c1745dda0aa4f57a72427a071814a3f27b42d7b8
+s808_clean: bass ../s808_src/bass 808 -0ms.wav sha256 5f7f45c401175ef8b8e604b144d76fee1e88f67c0c39cd28796e151af37c8d71
+s808_clean: 14.325 s, 48000 Hz, hits detected 35
