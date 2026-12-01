@@ -1,0 +1,51 @@
+comparison,feature,hits,median_diff_var_minus_ref,q25,q75,sign_consistency,noise_floor_median_abs_window_pm2ms,median_diff_at_window_shift_-5/-2/0/+2/+5_ms
+"808: 0 vs -11 ms (owner: audible, ""distorted"", ""wrong stereo"")",f1_centroid_ms,35,-3.939,-9.521,2.476,0.66,0.925,-2.904 / -3.979 / -3.939 / -4.895 / -5.416
+"808: 0 vs -11 ms (owner: audible, ""distorted"", ""wrong stereo"")",f1_pre_dB,35,-0.307,-1.964,1.866,0.54,0.492,+0.166 / +0.087 / -0.307 / -0.684 / +0.252
+"808: 0 vs -11 ms (owner: audible, ""distorted"", ""wrong stereo"")",f1_rise_ms,35,3.042,-6.354,10.104,0.63,2.000,+3.042 / +2.729 / +3.042 / +3.354 / +3.354
+"808: 0 vs -11 ms (owner: audible, ""distorted"", ""wrong stereo"")",f2_min_dB,35,-0.542,-6.770,3.471,0.51,1.679,-0.542 / -0.532 / -0.542 / -1.035 / -0.542
+"808: 0 vs -11 ms (owner: audible, ""distorted"", ""wrong stereo"")",f2_std_dB,35,0.059,-1.154,1.368,0.51,0.245,+0.066 / +0.063 / +0.059 / +0.136 / +0.034
+"808: 0 vs -11 ms (owner: audible, ""distorted"", ""wrong stereo"")",f2_notch_share,35,0.000,-0.013,0.013,0.37,0.000,+0.000 / +0.000 / +0.000 / +0.000 / -0.012
+"808: 0 vs -11 ms (owner: audible, ""distorted"", ""wrong stereo"")",f3_icc_lf,35,0.000,-0.001,0.001,0.51,0.000,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+"808: 0 vs -11 ms (owner: audible, ""distorted"", ""wrong stereo"")",f3_side_dB,35,-0.645,-1.539,1.945,0.63,0.046,-0.625 / -0.628 / -0.645 / -0.529 / -0.335
+"808: 0 vs -11 ms (owner: audible, ""distorted"", ""wrong stereo"")",f4_lag_ms,35,0.750,0.000,1.250,0.66,0.000,+0.500 / +0.750 / +0.750 / +0.250 / +0.500
+"808: 0 vs -11 ms (owner: audible, ""distorted"", ""wrong stereo"")",f4_bass_lead_dB,35,-0.023,-0.470,0.154,0.54,0.471,-0.027 / -0.025 / -0.023 / -0.008 / +0.032
+808: 0 vs 0 (identical files: null),f1_centroid_ms,35,0.000,0.000,0.000,0.00,0.925,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+808: 0 vs 0 (identical files: null),f1_pre_dB,35,0.000,0.000,0.000,0.00,0.492,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+808: 0 vs 0 (identical files: null),f1_rise_ms,35,0.000,0.000,0.000,0.00,2.000,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+808: 0 vs 0 (identical files: null),f2_min_dB,35,0.000,0.000,0.000,0.00,1.679,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+808: 0 vs 0 (identical files: null),f2_std_dB,35,0.000,0.000,0.000,0.00,0.245,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+808: 0 vs 0 (identical files: null),f2_notch_share,35,0.000,0.000,0.000,0.00,0.000,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+808: 0 vs 0 (identical files: null),f3_icc_lf,35,0.000,0.000,0.000,0.00,0.000,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+808: 0 vs 0 (identical files: null),f3_side_dB,35,0.000,0.000,0.000,0.00,0.046,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+808: 0 vs 0 (identical files: null),f4_lag_ms,35,0.000,0.000,0.000,0.00,0.000,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+808: 0 vs 0 (identical files: null),f4_bass_lead_dB,35,0.000,0.000,0.000,0.00,0.471,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+"k0/b0: 0 vs bass -3 ms (owner: maybe better, unsure)",f1_centroid_ms,54,0.132,-0.750,1.285,0.63,1.378,+0.289 / +0.137 / +0.132 / +0.117 / +0.147
+"k0/b0: 0 vs bass -3 ms (owner: maybe better, unsure)",f1_pre_dB,54,-0.062,-0.347,1.421,0.61,0.853,-0.033 / +0.346 / -0.062 / -0.087 / -0.516
+"k0/b0: 0 vs bass -3 ms (owner: maybe better, unsure)",f1_rise_ms,54,4.302,-0.552,5.130,0.61,0.000,+3.698 / +3.844 / +4.302 / +3.000 / +2.562
+"k0/b0: 0 vs bass -3 ms (owner: maybe better, unsure)",f2_min_dB,54,-0.648,-1.019,0.495,0.72,1.616,-0.846 / +0.300 / -0.648 / -0.767 / -0.622
+"k0/b0: 0 vs bass -3 ms (owner: maybe better, unsure)",f2_std_dB,54,0.089,-0.116,0.334,0.61,0.196,+0.142 / -0.150 / +0.089 / +0.092 / +0.006
+"k0/b0: 0 vs bass -3 ms (owner: maybe better, unsure)",f2_notch_share,54,0.000,-0.037,0.037,0.43,0.012,+0.000 / +0.000 / +0.000 / +0.012 / +0.000
+"k0/b0: 0 vs bass -3 ms (owner: maybe better, unsure)",f3_icc_lf,54,0.000,-0.000,0.000,0.54,0.000,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+"k0/b0: 0 vs bass -3 ms (owner: maybe better, unsure)",f3_side_dB,54,0.019,-0.021,0.125,0.65,0.003,+0.023 / +0.019 / +0.019 / +0.016 / +0.014
+"k0/b0: 0 vs bass -3 ms (owner: maybe better, unsure)",f4_lag_ms,54,-3.000,-3.000,0.000,0.61,0.000,-3.000 / -3.000 / -3.000 / -3.000 / -3.000
+"k0/b0: 0 vs bass -3 ms (owner: maybe better, unsure)",f4_bass_lead_dB,54,0.295,-0.554,3.699,0.65,0.709,-0.237 / -0.289 / +0.295 / +0.486 / +0.594
+k0/b0: 0 vs bass -5 ms (audibility unknown),f1_centroid_ms,54,0.017,-0.526,0.554,0.50,1.378,+0.085 / +0.037 / +0.017 / +0.029 / +0.084
+k0/b0: 0 vs bass -5 ms (audibility unknown),f1_pre_dB,54,-0.110,-1.035,2.885,0.52,0.853,+0.180 / -0.041 / -0.110 / +0.271 / -0.103
+k0/b0: 0 vs bass -5 ms (audibility unknown),f1_rise_ms,54,-0.052,-1.943,0.719,0.54,0.000,+0.073 / -0.010 / -0.052 / -1.906 / +0.031
+k0/b0: 0 vs bass -5 ms (audibility unknown),f2_min_dB,54,0.529,-0.905,2.199,0.56,1.616,+0.895 / +0.565 / +0.529 / -0.271 / +0.456
+k0/b0: 0 vs bass -5 ms (audibility unknown),f2_std_dB,54,-0.134,-0.386,0.153,0.67,0.196,-0.128 / -0.227 / -0.134 / +0.083 / -0.086
+k0/b0: 0 vs bass -5 ms (audibility unknown),f2_notch_share,54,0.000,-0.013,0.012,0.43,0.012,+0.012 / +0.000 / +0.000 / -0.012 / +0.000
+k0/b0: 0 vs bass -5 ms (audibility unknown),f3_icc_lf,54,0.000,-0.000,0.000,0.61,0.000,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+k0/b0: 0 vs bass -5 ms (audibility unknown),f3_side_dB,54,0.006,-0.118,0.236,0.52,0.003,+0.001 / -0.004 / +0.006 / +0.007 / +0.007
+k0/b0: 0 vs bass -5 ms (audibility unknown),f4_lag_ms,54,-4.750,-5.000,0.000,0.56,0.000,-4.750 / -4.750 / -4.750 / -4.250 / -5.000
+k0/b0: 0 vs bass -5 ms (audibility unknown),f4_bass_lead_dB,54,0.647,-0.354,10.850,0.72,0.709,-0.563 / +0.220 / +0.647 / +0.438 / +0.894
+k0/b0: 0 vs bass inverted (audibility unknown),f1_centroid_ms,54,1.205,-0.223,2.731,0.69,1.378,+1.299 / +1.009 / +1.205 / +1.592 / +1.666
+k0/b0: 0 vs bass inverted (audibility unknown),f1_pre_dB,54,0.068,-0.274,0.499,0.67,0.853,+0.153 / +0.150 / +0.068 / +0.101 / -0.910
+k0/b0: 0 vs bass inverted (audibility unknown),f1_rise_ms,54,2.042,-2.193,12.750,0.59,0.000,+2.042 / +2.042 / +2.042 / +2.042 / +2.042
+k0/b0: 0 vs bass inverted (audibility unknown),f2_min_dB,54,-0.241,-1.707,1.959,0.59,1.616,-0.241 / -0.639 / -0.241 / +0.160 / -0.269
+k0/b0: 0 vs bass inverted (audibility unknown),f2_std_dB,54,0.058,-0.371,0.283,0.57,0.196,+0.016 / +0.066 / +0.058 / +0.004 / +0.040
+k0/b0: 0 vs bass inverted (audibility unknown),f2_notch_share,54,-0.013,-0.038,0.012,0.56,0.012,+0.000 / -0.025 / -0.013 / -0.013 / +0.000
+k0/b0: 0 vs bass inverted (audibility unknown),f3_icc_lf,54,0.000,-0.000,0.000,0.54,0.000,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+k0/b0: 0 vs bass inverted (audibility unknown),f3_side_dB,54,0.013,-0.357,0.386,0.52,0.003,+0.013 / +0.013 / +0.013 / +0.013 / +0.013
+k0/b0: 0 vs bass inverted (audibility unknown),f4_lag_ms,54,0.000,0.000,0.000,0.00,0.000,+0.000 / +0.000 / +0.000 / +0.000 / +0.000
+k0/b0: 0 vs bass inverted (audibility unknown),f4_bass_lead_dB,54,0.000,0.000,0.000,0.00,0.709,+0.000 / +0.000 / +0.000 / +0.000 / +0.000

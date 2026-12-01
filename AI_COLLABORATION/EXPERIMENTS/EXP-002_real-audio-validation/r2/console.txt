@@ -1,0 +1,6 @@
+done: 808: 0 vs -11 ms (owner: audible, "distorted", "wrong stereo")
+done: 808: 0 vs 0 (identical files: null)
+done: k0/b0: 0 vs bass -3 ms (owner: maybe better, unsure)
+done: k0/b0: 0 vs bass -5 ms (audibility unknown)
+done: k0/b0: 0 vs bass inverted (audibility unknown)
+written EXPERIMENTS/EXP-002_real-audio-validation/r2/out
