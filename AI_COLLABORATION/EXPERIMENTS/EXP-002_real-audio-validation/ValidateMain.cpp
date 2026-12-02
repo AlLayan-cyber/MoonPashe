@@ -1283,6 +1283,57 @@ static int realMain (int argc, char** argv)
         std::cout << "TOTAL " << rows.size() << " checks, " << fails << " failed\n";
         return fails == 0 ? 0 : 1;
     }
+    if (mode == "landscape" && argc >= 6)
+    {
+        // v2.9: the plugin's OWN analyzer (moonphase::analyzeTrackAlign, read-only call) on 5 s segments every <step> s
+        // and on the whole file; prints the choice and the landscape of near-best candidates.
+        //   landscape <inputDir> <case> <outDir> <stepSeconds>
+        const juce::File dir = juce::File (argU (argv, 2)).getChildFile (juce::String::fromUTF8 (argv[3]));
+        std::map<std::string, std::string> files;
+        juce::StringArray lines; lines.addLines (dir.getChildFile ("case.txt").loadFileAsString());
+        for (auto& l : lines) if (l.contains ("=") && ! l.startsWith ("#")) files[l.upToFirstOccurrenceOf ("=", false, false).trim().toStdString()] = l.fromFirstOccurrenceOf ("=", false, false).trim().toStdString();
+        double sr = 0, sr2 = 0;
+        const auto K = loadWav (dir.getChildFile (juce::String::fromUTF8 (files["kick"].c_str())), sr), B = loadWav (dir.getChildFile (juce::String::fromUTF8 (files["bass"].c_str())), sr2);
+        const Vec k = mono (K), b = mono (B);
+        const std::string out = argv[4]; juce::File (juce::String::fromUTF8 (out.c_str())).createDirectory();
+        const double step = std::atof (argv[5]);
+        moonphase::TrackAlignAnalysisSettings st; st.sampleRate = sr; st.minDelayMs = -moonphase::config::lookaheadMs; st.maxDelayMs = moonphase::config::maxPositiveDelayMs;
+        std::ofstream f (out + "/" + std::string (argv[3]) + "_landscape.csv");
+        f << "scope_start_s,scope_len_s,status,delay_ms,invert,rotation_deg,rotation_hz,sum_gain_dB,consistency,onsets,best_grid_gain_dB,peaks_within_0.3dB,peaks_within_1dB,top_peaks" << std::endl;
+        auto run = [&] (long a, long len, const std::string& label)
+        {
+            std::vector<float> m ((size_t) len), sc ((size_t) len);
+            for (long i = 0; i < len; ++i) { m[(size_t) i] = (float) b[(size_t) (a + i)]; sc[(size_t) i] = (float) k[(size_t) (a + i)]; }
+            const auto r = moonphase::analyzeTrackAlign (m.data(), sc.data(), (int) len, st);
+            struct Pk { double g, d; int rot, sign; };
+            std::vector<Pk> pk; double best = -1e9;
+            const int nj = r.numShifts, nr = r.numRotations;
+            for (int sign = 0; sign < 2 && nj > 2; ++sign)
+                for (int rr = 0; rr < nr; ++rr)
+                {
+                    const auto& g = sign == 0 ? r.gainNormalDb : r.gainInvertedDb;
+                    for (int j = 1; j < nj - 1; ++j)
+                    {
+                        const float v = g[(size_t) (rr * nj + j)];
+                        best = std::max (best, (double) v);
+                        if (v >= g[(size_t) (rr * nj + j - 1)] && v > g[(size_t) (rr * nj + j + 1)])
+                            pk.push_back ({ v, r.minDelayMs + j * (r.maxDelayMs - r.minDelayMs) / (nj - 1), rr, sign });
+                    }
+                }
+            std::sort (pk.begin(), pk.end(), [] (const Pk& x, const Pk& y) { return x.g > y.g; });
+            int w03 = 0, w1 = 0; for (auto& p : pk) { if (p.g >= best - 0.3) ++w03; if (p.g >= best - 1.0) ++w1; }
+            std::string top;
+            for (size_t i = 0; i < std::min<size_t> (6, pk.size()); ++i)
+                top += num (pk[i].d, 2) + "ms/" + std::to_string ((int) (pk[i].rot * r.rotationStepDeg)) + "deg/" + (pk[i].sign ? "inv" : "nor") + "=" + num (pk[i].g, 2) + "; ";
+            f << label << "," << num (len / sr, 2) << "," << taStatusName (r.status) << "," << num (r.delayMs, 3) << "," << (r.invert ? 1 : 0) << "," << num (r.rotationDeg, 1) << ","
+              << num (r.rotationHz, 2) << "," << num (r.sumGainDb, 3) << "," << num (r.consistency, 2) << "," << r.numOnsets << "," << num (best, 3) << "," << w03 << "," << w1 << ",\"" << top << "\"" << std::endl;
+        };
+        const long n = (long) k.size(), L = (long) (moonphase::config::analysisSeconds * sr);
+        for (double t = 0.0; (long) (t * sr) + L <= n; t += step) run ((long) (t * sr), L, num (t, 2));
+        run (0, n, "whole");
+        std::cout << "written " << out << std::endl;
+        return 0;
+    }
     if (mode == "sweep" && argc >= 6)
     {
         // v2.8: stability of the plugin's own ANALYZE over many window positions (plugin unchanged, analysis only)
