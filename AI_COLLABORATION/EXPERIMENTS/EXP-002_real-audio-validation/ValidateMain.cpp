@@ -934,6 +934,7 @@ static void suiteHarness (double sr)
 #include <iomanip>
 #include "GroupPrototype.h"
 #include "DiagData.h"
+#include "S13.h"
 
 static void writeRows (const std::string& path)
 {
@@ -1282,6 +1283,20 @@ static int realMain (int argc, char** argv)
         for (const auto& [s, c] : bySuite) std::cout << "  " << s << ": " << c.first << " / " << c.second << "\n";
         std::cout << "TOTAL " << rows.size() << " checks, " << fails << " failed\n";
         return fails == 0 ? 0 : 1;
+    }
+    if (mode == "s13" && argc >= 6)
+    {
+        // v2.10: S-1 / S-3 study data (S13.h). s13 <inputDir> <case> <outDir> <stepSeconds>
+        const juce::File dir = juce::File (argU (argv, 2)).getChildFile (juce::String::fromUTF8 (argv[3]));
+        std::map<std::string, std::string> files;
+        juce::StringArray lines; lines.addLines (dir.getChildFile ("case.txt").loadFileAsString());
+        for (auto& l : lines) if (l.contains ("=") && ! l.startsWith ("#")) files[l.upToFirstOccurrenceOf ("=", false, false).trim().toStdString()] = l.fromFirstOccurrenceOf ("=", false, false).trim().toStdString();
+        double sr = 0, sr2 = 0;
+        const auto K = loadWav (dir.getChildFile (juce::String::fromUTF8 (files["kick"].c_str())), sr), B = loadWav (dir.getChildFile (juce::String::fromUTF8 (files["bass"].c_str())), sr2);
+        const std::string out = argv[4]; juce::File (juce::String::fromUTF8 (out.c_str())).createDirectory();
+        s13::run (mono (K), mono (B), sr, out + "/" + std::string (argv[3]), std::atof (argv[5]));
+        std::cout << "done " << argv[3] << std::endl;
+        return 0;
     }
     if (mode == "landscape" && argc >= 6)
     {
