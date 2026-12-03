@@ -1,0 +1,21 @@
+set,segments,aggregate,delay_ms,rotation_deg,inverted,score_dB,near_0.3dB,centre_hz
+all,1 2 ,pooled_energy,-15.000,135,0,0.395,807,42.00
+all,1 2 ,maximin_dB,-14.750,135,0,0.387,401,42.00
+first_half,1 ,pooled_energy,-15.000,150,0,0.394,949,42.00
+first_half,1 ,maximin_dB,-15.000,150,0,0.394,949,42.00
+second_half,2 ,pooled_energy,-15.000,60,0,0.560,1594,42.00
+second_half,2 ,maximin_dB,-15.000,60,0,0.560,1594,42.00
+random1,1 2 ,pooled_energy,-15.000,135,0,0.395,807,42.00
+random1,1 2 ,maximin_dB,-14.750,135,0,0.387,401,42.00
+random2,1 2 ,pooled_energy,-15.000,135,0,0.395,807,42.00
+random2,1 2 ,maximin_dB,-14.750,135,0,0.387,401,42.00
+random3,1 2 ,pooled_energy,-15.000,135,0,0.395,807,42.00
+random3,1 2 ,maximin_dB,-14.750,135,0,0.387,401,42.00
+random4,1 2 ,pooled_energy,-15.000,135,0,0.395,807,42.00
+random4,1 2 ,maximin_dB,-14.750,135,0,0.387,401,42.00
+random5,1 2 ,pooled_energy,-15.000,135,0,0.395,807,42.00
+random5,1 2 ,maximin_dB,-14.750,135,0,0.387,401,42.00
+single1,1 ,pooled_energy,-15.000,150,0,0.394,949,42.00
+single1,1 ,maximin_dB,-15.000,150,0,0.394,949,42.00
+single2,2 ,pooled_energy,-15.000,60,0,0.560,1594,42.00
+single2,2 ,maximin_dB,-15.000,60,0,0.560,1594,42.00
