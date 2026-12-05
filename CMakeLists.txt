@@ -125,3 +125,13 @@ endif()
 
 enable_testing()
 add_test(NAME MoonPhaseTests COMMAND MoonPhaseTests)
+
+# ------------------------------------------------------------------ EXP-003 S-2 study bench (experiment branch only)
+juce_add_console_app(MoonPhaseS2 PRODUCT_NAME "MoonPhaseS2")
+target_sources(MoonPhaseS2 PRIVATE AI_COLLABORATION/EXPERIMENTS/EXP-003_s2-candidate-selection/S2Main.cpp ${MOONPHASE_CORE_SOURCES})
+target_include_directories(MoonPhaseS2 PRIVATE source AI_COLLABORATION/EXPERIMENTS/EXP-002_real-audio-validation AI_COLLABORATION/EXPERIMENTS/EXP-003_s2-candidate-selection)
+target_compile_definitions(MoonPhaseS2 PRIVATE ${MOONPHASE_DEFINITIONS})
+target_link_libraries(MoonPhaseS2 PRIVATE juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+if (MSVC)
+    target_compile_options(MoonPhaseS2 PRIVATE /utf-8)
+endif()
