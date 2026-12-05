@@ -1,0 +1,25 @@
+case,strategy,candidate,verdict,delay_param_ms,inverted,rotation_deg,centre_hz,plugin_vs_model_lf_err_dB,file
+k3b_clean,BASELINE,"-1.90 ms / rot 0 / norm",Result,-1.900,0,0,49.50,-55.5,mix_BASELINE.wav
+k3b_clean,S2,"0.00 ms / rot 0 / norm",NoStableSolution,0.000,0,0,49.50,-inf,mix_S2.wav
+k3b_clean,HYBRID,"0.00 ms / rot 0 / norm",AlreadyAligned,0.000,0,0,49.50,-inf,mix_HYBRID.wav
+k3b_inv,BASELINE,"0.00 ms / rot 75 / norm",Result,0.000,0,75,49.50,-177.1,mix_BASELINE.wav
+k3b_inv,S2,"-4.90 ms / rot 105 / norm",Result,-4.900,0,105,49.50,-62.8,mix_S2.wav
+k3b_inv,HYBRID,"0.00 ms / rot 0 / norm",AlreadyAligned,0.000,0,0,49.50,-inf,mix_HYBRID.wav
+k3b_early5,BASELINE,"0.00 ms / rot 0 / norm",AlreadyAligned,0.000,0,0,49.00,-inf,mix_BASELINE.wav
+k3b_early5,S2,"0.00 ms / rot 0 / norm",NoStableSolution,0.000,0,0,49.00,-inf,mix_S2.wav
+k3b_early5,HYBRID,"0.00 ms / rot 0 / norm",AlreadyAligned,0.000,0,0,49.00,-inf,mix_HYBRID.wav
+k3b_late5,BASELINE,"0.82 ms / rot 165 / norm",Result,0.820,0,165,50.00,-57.7,mix_BASELINE.wav
+k3b_late5,S2,"0.00 ms / rot 0 / norm",NoStableSolution,0.000,0,0,50.00,-inf,mix_S2.wav
+k3b_late5,HYBRID,"0.00 ms / rot 0 / norm",AlreadyAligned,0.000,0,0,50.00,-inf,mix_HYBRID.wav
+s808_clean,BASELINE,"0.00 ms / rot 0 / norm",NoSafeImprovement,0.000,0,0,42.00,-inf,mix_BASELINE.wav
+s808_clean,S2,"0.00 ms / rot 0 / norm",AlreadyAligned,0.000,0,0,42.00,-inf,mix_S2.wav
+s808_clean,HYBRID,"0.00 ms / rot 0 / norm",AlreadyAligned,0.000,0,0,42.00,-inf,mix_HYBRID.wav
+s808_bass_m11,BASELINE,"0.00 ms / rot 0 / norm",AlreadyAligned,0.000,0,0,41.50,-inf,mix_BASELINE.wav
+s808_bass_m11,S2,"0.00 ms / rot 0 / norm",NoSafeImprovement,0.000,0,0,41.50,-inf,mix_S2.wav
+s808_bass_m11,HYBRID,"0.00 ms / rot 0 / norm",AlreadyAligned,0.000,0,0,41.50,-inf,mix_HYBRID.wav
+moon_kick_bass,BASELINE,"0.00 ms / rot 0 / norm",NoSafeImprovement,0.000,0,0,75.00,-323.2,mix_BASELINE.wav
+moon_kick_bass,S2,"0.00 ms / rot 0 / norm",NoStableSolution,0.000,0,0,75.00,-323.2,mix_S2.wav
+moon_kick_bass,HYBRID,"-1.75 ms / rot 30 / inv",Result,-1.750,1,30,75.00,-116.0,mix_HYBRID.wav
+bruhti_kick_bass,BASELINE,"0.00 ms / rot 0 / norm",NoSafeImprovement,0.000,0,0,82.00,-inf,mix_BASELINE.wav
+bruhti_kick_bass,S2,"0.00 ms / rot 0 / norm",AlreadyAligned,0.000,0,0,82.00,-inf,mix_S2.wav
+bruhti_kick_bass,HYBRID,"0.00 ms / rot 0 / norm",AlreadyAligned,0.000,0,0,82.00,-inf,mix_HYBRID.wav

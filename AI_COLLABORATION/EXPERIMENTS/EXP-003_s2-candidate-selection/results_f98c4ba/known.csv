@@ -1,0 +1,7 @@
+case,answer,oracle_candidate,oracle_restoration_dB,uncorrected_restoration_dB
+k3b_clean,"owner's reference: no change (blind series preferred bass -4 ms 7 of 9)","0.00 ms / rot 0 / norm",-inf,-inf
+k3b_inv,"invert back","0.00 ms / rot 0 / inv",-inf,6.02
+k3b_early5,"bass +5 ms","4.08 ms / rot 15 / norm",-32.15,3.41
+k3b_late5,"bass -5 ms","-4.90 ms / rot 0 / norm",-29.46,3.41
+s808_clean,"owner's reference: no change","0.00 ms / rot 0 / norm",-inf,-inf
+s808_bass_m11,"bass +11 ms (back to the reference)","11.00 ms / rot 0 / norm",-33.97,5.70

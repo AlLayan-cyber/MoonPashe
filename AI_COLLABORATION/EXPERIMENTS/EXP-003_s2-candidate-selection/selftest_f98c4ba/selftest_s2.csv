@@ -1,0 +1,14 @@
+id,check,expected,measured,pass
+S1,"attack (10-90 %) of a linear 5 ms ramp, ms","4.00 +- 0.05","4.000",yes
+S2,"all deltas of candidate 0 (no correction)","0 exactly","0.000000000",yes
+S3,"known answer: candidate closest to the reference for bass +5 ms","-5.00 ms / rot 0 / norm","-5.00 ms / rot 0 / norm (-inf dB)",yes
+S4,"centroid shift of a -2 ms candidate, LF sum = a 40 ms bass burst inside the window, ms","-2.00 +- 0.05","-2.000",yes
+S5,"attack: bass with a 10 ms ramp vs instant bass (kick click negligible), median ms","ramp >= instant + 5 ms","4.08 -> 10.42",yes
+S5b,"INFO attack with a strong kick click: instant bass -> ramped bass, median ms","recorded (regime switch possible)","3.35 -> 0.40",yes
+S6a,"S-2 with LF weight only picks the BASELINE candidate","-4.75 ms / rot 0 / norm","-4.75 ms / rot 0 / norm",yes
+S6b,"HYBRID without limits picks the BASELINE candidate","-4.75 ms / rot 0 / norm","-4.75 ms / rot 0 / norm",yes
+S6c,"BASELINE on bass +5 ms restores the reference (restoration dB)","< -10 dB","-21.7 (-4.75 ms / rot 0 / norm, Result)",yes
+S7,"two builds give identical figures","identical","identical",yes
+S8 3 ms / rot 0 / norm,"plugin render vs bench model, 20-150 Hz, relative error dB","< -40 dB","-175.4 (delay param 3.000 ms)",yes
+S8 -2 ms / rot 60 / inv,"plugin render vs bench model, 20-150 Hz, relative error dB","< -40 dB","-172.0 (delay param -2.000 ms)",yes
+S8 10 ms / rot 135 / norm,"plugin render vs bench model, 20-150 Hz, relative error dB","< -40 dB","-171.5 (delay param 10.000 ms)",yes

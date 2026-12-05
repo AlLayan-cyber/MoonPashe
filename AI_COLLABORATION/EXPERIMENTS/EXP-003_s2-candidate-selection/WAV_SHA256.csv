@@ -1,0 +1,61 @@
+kind,file,sha256
+input,"bruhti_full/0019 - бочка.wav",b49db3a8a8161088d355d8f29bfc119c99926e16ca095b78c6e31428d53358fb
+input,"bruhti_full/0027 - bas.wav",308b2e40b96e9a033e7d38c5c71fd7ab71d75433449829380df1a98c3abef4b0
+input,"k3b_gen/bass0_trim.wav",289c569b7c60d2d53610da68a9fa55632d67e065baf2ddb27238f56545738334
+input,"k3b_gen/bass_early5.wav",5ed83d9a110c87de4be128f694a176891931a8c3e557824dd1598a55db17f017
+input,"k3b_gen/bass_inv.wav",bd13bcafde7c9d06f9800318f989412170fabde72ca0a5a76022faf18c5bd65f
+input,"k3b_gen/bass_late5.wav",6948234ee32228138ae302fe88256b7d1bf71cab6dc8022512412e3291361529
+input,"k3b_src/kick0.wav",6bed96eb5d723053ca5c3404e3e134eb91e4c72aead1b81ec33971c3072f755e
+input,"moon_kick_bass/bass.wav",ac7111da7ae85faf9bb90bba79e60bc929debe017a12b6af76d02e9b0410aac9
+input,"moon_kick_bass/kick.wav",baa66ea52a7fa9625dd20655ed3ac699ab7f07b0a5ff5acec2e5d68dee564108
+input,"s808_src/bass 808 -0ms.wav",68e5a80b297a89006db3531ee1f5cacaef85b1ef2d2c302d0d894a67461d3434
+input,"s808_src/bass 808 -11ms.wav",6f7e163c42a1e6a58a6d941c51047d38405ec474e8ebb6d4b5b820c227e087af
+input,"s808_src/kick 808 - 0.wav",61b3f966f05f7f8a27597f0f127c31faf869009896db088628aab138178e3772
+render (plugin, kept local),"bruhti_kick_bass/mix_BASELINE.wav",3a8fcb8bf18f0a5f292f99203648fb3a827505bf1eb4a78d66f57228e6397f8b
+render (plugin, kept local),"bruhti_kick_bass/mix_BASELINE_mono.wav",cb8880048fdc6a2c22191b9f03273449b421732cd626819fa19422fccb55201b
+render (plugin, kept local),"bruhti_kick_bass/mix_HYBRID.wav",3a8fcb8bf18f0a5f292f99203648fb3a827505bf1eb4a78d66f57228e6397f8b
+render (plugin, kept local),"bruhti_kick_bass/mix_HYBRID_mono.wav",cb8880048fdc6a2c22191b9f03273449b421732cd626819fa19422fccb55201b
+render (plugin, kept local),"bruhti_kick_bass/mix_S2.wav",3a8fcb8bf18f0a5f292f99203648fb3a827505bf1eb4a78d66f57228e6397f8b
+render (plugin, kept local),"bruhti_kick_bass/mix_S2_mono.wav",cb8880048fdc6a2c22191b9f03273449b421732cd626819fa19422fccb55201b
+render (plugin, kept local),"k3b_clean/mix_BASELINE.wav",39b4677273e79caff18766dc441bea10166391650861da2a4ef44d4e076cb8fa
+render (plugin, kept local),"k3b_clean/mix_BASELINE_mono.wav",a7e3a01d50fff61e81fc7078a1c95d4e850ec70bb8c0bb3b3e3b6bb6650b0dfe
+render (plugin, kept local),"k3b_clean/mix_HYBRID.wav",91244a85fccd4f32f18598fe056cad3e919a791b1fe158cb3ecaca4c2f7c9144
+render (plugin, kept local),"k3b_clean/mix_HYBRID_mono.wav",21a82679ea84ca1de01c1e9191a73ac6cdea5596e383f012826702f455db2734
+render (plugin, kept local),"k3b_clean/mix_S2.wav",91244a85fccd4f32f18598fe056cad3e919a791b1fe158cb3ecaca4c2f7c9144
+render (plugin, kept local),"k3b_clean/mix_S2_mono.wav",21a82679ea84ca1de01c1e9191a73ac6cdea5596e383f012826702f455db2734
+render (plugin, kept local),"k3b_early5/mix_BASELINE.wav",d74e12f46d77b70fcb1eb870474ded9253372bdf27c96fbe5b67693b2baa6517
+render (plugin, kept local),"k3b_early5/mix_BASELINE_mono.wav",bb0094ca2988674018bf05e0421092e9e4eb4405ec64973e199eb51ea2ff159c
+render (plugin, kept local),"k3b_early5/mix_HYBRID.wav",d74e12f46d77b70fcb1eb870474ded9253372bdf27c96fbe5b67693b2baa6517
+render (plugin, kept local),"k3b_early5/mix_HYBRID_mono.wav",bb0094ca2988674018bf05e0421092e9e4eb4405ec64973e199eb51ea2ff159c
+render (plugin, kept local),"k3b_early5/mix_S2.wav",d74e12f46d77b70fcb1eb870474ded9253372bdf27c96fbe5b67693b2baa6517
+render (plugin, kept local),"k3b_early5/mix_S2_mono.wav",bb0094ca2988674018bf05e0421092e9e4eb4405ec64973e199eb51ea2ff159c
+render (plugin, kept local),"k3b_inv/mix_BASELINE.wav",0594c003d33c63efc1afe0746dd0123b4cb1e508a976dac8c19b87c911209660
+render (plugin, kept local),"k3b_inv/mix_BASELINE_mono.wav",24baab4d60a2543bb506369267ec766c663c12d9017e4900fbe791ce509bd3e9
+render (plugin, kept local),"k3b_inv/mix_HYBRID.wav",e9287d456ee753a2e99b6630c308a49467e72d0691bbb462264a83a94e6d495b
+render (plugin, kept local),"k3b_inv/mix_HYBRID_mono.wav",1188cfbb0089fb4785bc4b11d79210c461aed4e037246948b7029eb0a25847d2
+render (plugin, kept local),"k3b_inv/mix_S2.wav",8799eddea74e3c46d0f975481c1b7b391f7ed2911e5b9803390efd76cf023716
+render (plugin, kept local),"k3b_inv/mix_S2_mono.wav",93f3b7cf27638cb476419e12a33635bc7971934125c68136bd815bbf6419013d
+render (plugin, kept local),"k3b_late5/mix_BASELINE.wav",2c783cf3021459f3552af6f22c8dc5bcf637e6e6e8f59727db34bb80067e0358
+render (plugin, kept local),"k3b_late5/mix_BASELINE_mono.wav",fd3df08326a4fc5f653def15de779255452791287a57e945dabb9814b39ca960
+render (plugin, kept local),"k3b_late5/mix_HYBRID.wav",94df35b940fc60f27517fe69da37caf9b9e8769358871b73601cf9a8d3378fc6
+render (plugin, kept local),"k3b_late5/mix_HYBRID_mono.wav",84be1d5c622d1779e81c2682247395eae5a3f1d82e779e0b7eb863946d6fe05c
+render (plugin, kept local),"k3b_late5/mix_S2.wav",94df35b940fc60f27517fe69da37caf9b9e8769358871b73601cf9a8d3378fc6
+render (plugin, kept local),"k3b_late5/mix_S2_mono.wav",84be1d5c622d1779e81c2682247395eae5a3f1d82e779e0b7eb863946d6fe05c
+render (plugin, kept local),"moon_kick_bass/mix_BASELINE.wav",5cd23c0188f2b64b36d73d59ede93d9b4475d9cb5b0b0816990c4fbca863d4eb
+render (plugin, kept local),"moon_kick_bass/mix_BASELINE_mono.wav",89dfb8d7dadf864da2fdd5e7cb8b438cb870083eeb38af12ff08bf8e2d45cf28
+render (plugin, kept local),"moon_kick_bass/mix_HYBRID.wav",1d38569b59669e1befff9e70c7e70e4f39b330dca2f808870afc1cb06e3fa0d3
+render (plugin, kept local),"moon_kick_bass/mix_HYBRID_mono.wav",afd9ebd16f6c589dfb7f33d3e7a4ea38179b933865ac503612c0b1d8bfae1b2a
+render (plugin, kept local),"moon_kick_bass/mix_S2.wav",5cd23c0188f2b64b36d73d59ede93d9b4475d9cb5b0b0816990c4fbca863d4eb
+render (plugin, kept local),"moon_kick_bass/mix_S2_mono.wav",89dfb8d7dadf864da2fdd5e7cb8b438cb870083eeb38af12ff08bf8e2d45cf28
+render (plugin, kept local),"s808_bass_m11/mix_BASELINE.wav",b1da145291692ebd37d62ca2ac81e65d58505575d833054ebb60382d60d9bb1c
+render (plugin, kept local),"s808_bass_m11/mix_BASELINE_mono.wav",742cc62b223757de7d211809bc436c2bc3e122588c646a81d7c5ab91b3bd67c7
+render (plugin, kept local),"s808_bass_m11/mix_HYBRID.wav",b1da145291692ebd37d62ca2ac81e65d58505575d833054ebb60382d60d9bb1c
+render (plugin, kept local),"s808_bass_m11/mix_HYBRID_mono.wav",742cc62b223757de7d211809bc436c2bc3e122588c646a81d7c5ab91b3bd67c7
+render (plugin, kept local),"s808_bass_m11/mix_S2.wav",b1da145291692ebd37d62ca2ac81e65d58505575d833054ebb60382d60d9bb1c
+render (plugin, kept local),"s808_bass_m11/mix_S2_mono.wav",742cc62b223757de7d211809bc436c2bc3e122588c646a81d7c5ab91b3bd67c7
+render (plugin, kept local),"s808_clean/mix_BASELINE.wav",72741b5e4e9a5002204d7e9a6c96080d9c82f7f16c91996aab6466681cf4caab
+render (plugin, kept local),"s808_clean/mix_BASELINE_mono.wav",020d27569a5113f5ad08e50859f099670756944a73fa95424d455f16bb192c35
+render (plugin, kept local),"s808_clean/mix_HYBRID.wav",72741b5e4e9a5002204d7e9a6c96080d9c82f7f16c91996aab6466681cf4caab
+render (plugin, kept local),"s808_clean/mix_HYBRID_mono.wav",020d27569a5113f5ad08e50859f099670756944a73fa95424d455f16bb192c35
+render (plugin, kept local),"s808_clean/mix_S2.wav",72741b5e4e9a5002204d7e9a6c96080d9c82f7f16c91996aab6466681cf4caab
+render (plugin, kept local),"s808_clean/mix_S2_mono.wav",020d27569a5113f5ad08e50859f099670756944a73fa95424d455f16bb192c35

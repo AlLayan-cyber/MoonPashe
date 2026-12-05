@@ -1,0 +1,14 @@
+PASS S1 attack (10-90 %) of a linear 5 ms ramp, ms: expected 4.00 +- 0.05, measured 4.000
+PASS S2 all deltas of candidate 0 (no correction): expected 0 exactly, measured 0.000000000
+PASS S3 known answer: candidate closest to the reference for bass +5 ms: expected -5.00 ms / rot 0 / norm, measured -5.00 ms / rot 0 / norm (-inf dB)
+PASS S4 centroid shift of a -2 ms candidate, LF sum = a 40 ms bass burst inside the window, ms: expected -2.00 +- 0.05, measured -2.000
+PASS S5 attack: bass with a 10 ms ramp vs instant bass (kick click negligible), median ms: expected ramp >= instant + 5 ms, measured 4.08 -> 10.42
+PASS S5b INFO attack with a strong kick click: instant bass -> ramped bass, median ms: expected recorded (regime switch possible), measured 3.35 -> 0.40
+PASS S6a S-2 with LF weight only picks the BASELINE candidate: expected -4.75 ms / rot 0 / norm, measured -4.75 ms / rot 0 / norm
+PASS S6b HYBRID without limits picks the BASELINE candidate: expected -4.75 ms / rot 0 / norm, measured -4.75 ms / rot 0 / norm
+PASS S6c BASELINE on bass +5 ms restores the reference (restoration dB): expected < -10 dB, measured -21.7 (-4.75 ms / rot 0 / norm, Result)
+PASS S7 two builds give identical figures: expected identical, measured identical
+PASS S8 3 ms / rot 0 / norm plugin render vs bench model, 20-150 Hz, relative error dB: expected < -40 dB, measured -175.4 (delay param 3.000 ms)
+PASS S8 -2 ms / rot 60 / inv plugin render vs bench model, 20-150 Hz, relative error dB: expected < -40 dB, measured -172.0 (delay param -2.000 ms)
+PASS S8 10 ms / rot 135 / norm plugin render vs bench model, 20-150 Hz, relative error dB: expected < -40 dB, measured -171.5 (delay param 10.000 ms)
+TOTAL 13 checks, 0 failed
